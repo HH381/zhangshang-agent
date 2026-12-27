@@ -1,5 +1,7 @@
 # 掌上Agent v1.4.1
 
+**中文** | [English](README.en.md)
+
 > 会自己动手的安卓 AI 智能体 · 纯原生安卓（Java + 系统控件，无 WebView）
 
 像豆包 / WorkBuddy 一样对话，也能读写你授权的手机文件、生成 Word 与网页；屏幕边上的悬浮球配合无障碍服务，一句「打开抖音看 5 个视频」就能办。**每一次改动，都先经过你允许。**
@@ -51,7 +53,7 @@
 
 ## 仓库里有什么
 
-- `README.md`：本文件（项目介绍 + 下载入口）
+- `README.md`（中文）/ `README.en.md`（English）：项目介绍 + 下载入口
 - `.github/workflows/build-apk.yml`：GitHub Actions 工作流——云端下载并校验 v1.4.1 源码包 → 编译 APK → 上传构建产物 → 自动发布到 Releases（也可在 Actions 页手动运行 `workflow_dispatch`）
 - `docs/CHANGELOG.md`：版本更新记录
 - `scripts/get_source.sh`：一键下载并校验、解压完整源码包（含本地推理库、资源与 keystore）
