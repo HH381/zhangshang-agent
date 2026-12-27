@@ -28,12 +28,12 @@ jobs:
           yes | "$SDKM" --licenses > /dev/null || true
           "$SDKM" "platforms;android-34" "build-tools;34.0.0" > /dev/null
 
-      - name: Download and verify v1.4.1 source package
+      - name: Download and verify v1.5.0 source package
         run: |
-          curl -fL "https://aka.doubaocdn.com/s/lSWfUX8M30" -o src.zip
-          echo "5395194bf77b69f9d5a00b411d507a57e22e3d94e8043b8b46928bbc3b31d65b  src.zip" | sha256sum -c -
+          curl -fL "https://aka.doubaocdn.com/s/fF1F3Hg2e5" -o src.zip
+          echo "37e4e1e34ece398f1d7919cb1fe23de719e2248fb859c829f2cbb5d15187052c  src.zip" | sha256sum -c -
           unzip -q src.zip
-          mv src.zip zhangshang-agent-v1.4.1-src.zip
+          mv src.zip zhangshang-agent-v1.5.0-src.zip
 
       - name: Build APK
         run: |
@@ -41,32 +41,34 @@ jobs:
           sed -i 's|^export JAVA_HOME=.*|export JAVA_HOME="${JAVA_HOME:?}"|' build.sh
           sed -i 's|^SDK=.*|SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME}}"|' build.sh
           chmod +x build.sh
-          ./build.sh "$GITHUB_WORKSPACE/zhangshang-agent-v1.4.1.apk"
-          ls -l "$GITHUB_WORKSPACE/zhangshang-agent-v1.4.1.apk"
+          ./build.sh "$GITHUB_WORKSPACE/zhangshang-agent-v1.5.0.apk"
+          ls -l "$GITHUB_WORKSPACE/zhangshang-agent-v1.5.0.apk"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: zhangshang-agent-v1.4.1-apk
-          path: zhangshang-agent-v1.4.1.apk
+          name: zhangshang-agent-v1.5.0-apk
+          path: zhangshang-agent-v1.5.0.apk
           if-no-files-found: error
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.4.1
-          name: 掌上Agent v1.4.1 · 安卓安装包
+          tag_name: v1.5.0
+          name: 掌上Agent v1.5.0 · 安卓安装包
           body: |
-            ## 掌上Agent v1.4.1（Android）
+            ## 掌上Agent v1.5.0（Android）
 
-            纯原生安卓 AI 智能体：专家与 Skill、改文件先问你、悬浮球 + 无障碍手机控制、本地 GGUF 离线对话。
+            纯原生安卓 AI 智能体：对话主页接入本地 GGUF 模型，在线 API ↔ 本地离线模型一键切换。
 
-            - **下载即装**：下载下方 `zhangshang-agent-v1.4.1.apk`，Android 7.0+ 直接安装
-            - 版本 `1.4.1`（versionCode 6）· 包名 `com.zhangshang.agent` · arm64-v8a / x86_64
-            - 本安装包由 GitHub Actions 从 v1.4.1 源码包自动构建并签名（与作者发布同一签名证书，可覆盖升级）
-            - 完整源码包 `zhangshang-agent-v1.4.1-src.zip` 同时附在本 Release 下方
-            - 使用说明与 12 处修复清单见仓库 README
+            - **下载即装**：下载下方 `zhangshang-agent-v1.5.0.apk`，Android 7.0+ 直接安装
+            - 版本 `1.5.0`（versionCode 7）· 包名 `com.zhangshang.agent` · arm64-v8a / x86_64
+            - 新增：对话页顶部「模型 / 专家 / 技能」三颗药丸；「选择对话模型」弹层；模型页已下载卡片「在对话中使用」；主页本地模型流式对话（可停止、写入会话历史，飞行模式离线实测通过）
+            - 修复：生成中被系统杀掉重开变空白行（`Msg.toJson` 漏存 `streaming`）、本地模型名过长挤掉「技能」药丸、共享引擎后离线弹层关闭可能误停主页任务
+            - 本安装包由 GitHub Actions 从 v1.5.0 源码包自动构建并签名（与作者发布同一签名证书，可覆盖升级）
+            - 完整源码包 `zhangshang-agent-v1.5.0-src.zip` 同时附在本 Release 下方
+            - 使用说明与实测记录见仓库 README 与《掌上Agent-测试报告.md》
           files: |
-            zhangshang-agent-v1.4.1.apk
-            zhangshang-agent-v1.4.1-src.zip
+            zhangshang-agent-v1.5.0.apk
+            zhangshang-agent-v1.5.0-src.zip
           fail_on_unmatched_files: true
