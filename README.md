@@ -52,22 +52,24 @@
 
 - `README.md`：本文件（项目介绍 + 下载入口）
 - `docs/CHANGELOG.md`：版本更新记录
+- `scripts/get_source.sh`：一键下载并校验、解压完整源码包（含本地推理库、资源与 keystore）
 - `.gitignore`：构建产物忽略规则
 
 > 说明：当前 GitHub 连接器只能写入文本内容，无法推送二进制文件（APK、`libzsllama.so`、启动图标 PNG、keystore），因此安装包、完整源码与文档通过上方 CDN 直链提供。
 
 ## 从源码构建
 
-需要 JDK 17 与 Android SDK（android-34、build-tools 34.0.0），无需 Gradle：
+需要 JDK 17 与 Android SDK（android-34、build-tools 34.0.0）与 `curl` / `unzip`，无需 Gradle：
 
 ```bash
-# 1. 解压「掌上Agent-v1.4.1-源码.zip」
-cd zhangshang-agent
+# 1. 一键获取完整源码包（自动校验 SHA-256 并解压到 ./zhangshang-agent/）
+bash scripts/get_source.sh
 # 2. 按你的环境修改 build.sh 顶部的 JAVA_HOME、SDK 路径，以及签名 keystore 路径 / 密码
+cd zhangshang-agent
 ./build.sh            # 产物输出到 ../掌上Agent-v1.4.1.apk
 ```
 
-- 本机推理库 `jniLibs/x86_64|arm64-v8a/libzsllama.so` 已随源码包附带，只改 Java / 资源时不需要 NDK；
+- 本机推理库 `jniLibs/x86_64|arm64-v8a/libzsllama.so` 与启动图标已随源码包附带，只改 Java / 资源时不需要 NDK；
 - 需要重编 llama.cpp 时见 `jni/build_native.sh`（NDK r26d + llama.cpp b4500 源码）；
 - 本地联调：`python3 test/mock_llm.py 8765` 启动 Mock OpenAI 服务，App 设置页 API 地址填 `http://10.0.2.2:8765/v1`；
 - 签名密钥仅用于同一作者覆盖升级，如你要二次分发或上架，请换成自己的 keystore，切勿公开你的签名密钥。
@@ -80,7 +82,7 @@ zhangshang-agent/
 ├── build.sh                 # 无 Gradle 手工构建：aapt2 → javac → d8 → zipalign → apksigner
 ├── jni/                     # JNI 封装与 llama.cpp 交叉编译脚本
 ├── jniLibs/                 # 预编译本地推理库（在完整源码包中）
-├── res/                     # 矢量图标、布局与主题
+├── res/                     # 矢量图标与主题
 ├── java/com/zhangshang/agent/
 │   ├── MainActivity.java    # 主界面：对话 / 文件 / 模型 / 设置、审批卡、Diff、历史
 │   ├── Agent.java           # Agent 循环：流式对话、工具调用、审批门控、取消
