@@ -1,0 +1,12 @@
+# 构建产物
+zhangshang-agent/build/
+zhangshang-agent/../*.idsig
+*.idsig
+
+# Python
+__pycache__/
+*.pyc
+
+# 系统
+.DS_Store
+Thumbs.db
