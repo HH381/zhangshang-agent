@@ -17,7 +17,8 @@
 
 | 文件 | 说明 |
 | --- | --- |
-| ⬇️ **[掌上Agent-v1.4.1.apk](https://aka.doubaocdn.com/s/AUQ5sjoCiR)** | 安装包（6.5 MB），Android 7.0+，下载后直接安装即可使用 |
+| ⬇️ **[GitHub Releases（推荐）](../../releases/latest)** | 仓库的 Releases 页面：GitHub Actions 云端编译好的 APK 与完整源码包，点开即可下载 |
+| ⬇️ **[掌上Agent-v1.4.1.apk](https://aka.doubaocdn.com/s/AUQ5sjoCiR)** | 安装包（6.5 MB），Android 7.0+，下载后直接安装即可使用（备用直链） |
 | [掌上Agent-v1.4.1-源码.zip](https://aka.doubaocdn.com/s/lSWfUX8M30) | 完整源码 + 本地推理库 `libzsllama.so` + 资源 + 签名密钥（2.5 MB） |
 | [使用说明 README-掌上Agent.md](https://aka.doubaocdn.com/s/INJKFx2872) | 全部功能、页面与配置细节 |
 | [掌上Agent-测试报告.md](https://aka.doubaocdn.com/s/PpsiqTlWoJ) | Android 9 模拟器实测记录与 12 处修复清单 |
@@ -51,11 +52,12 @@
 ## 仓库里有什么
 
 - `README.md`：本文件（项目介绍 + 下载入口）
+- `.github/workflows/build-apk.yml`：GitHub Actions 工作流——云端下载并校验 v1.4.1 源码包 → 编译 APK → 上传构建产物 → 自动发布到 Releases（也可在 Actions 页手动运行 `workflow_dispatch`）
 - `docs/CHANGELOG.md`：版本更新记录
 - `scripts/get_source.sh`：一键下载并校验、解压完整源码包（含本地推理库、资源与 keystore）
 - `.gitignore`：构建产物忽略规则
 
-> 说明：当前 GitHub 连接器只能写入文本内容，无法推送二进制文件（APK、`libzsllama.so`、启动图标 PNG、keystore），因此安装包、完整源码与文档通过上方 CDN 直链提供。
+> 说明：当前 GitHub 连接器只能写入文本内容，无法推送二进制文件（APK、`libzsllama.so`、启动图标 PNG、keystore），所以构建手机安装包交给 GitHub Actions 在云端完成，成品发布在仓库的 Releases 页面。
 
 ## 从源码构建
 
