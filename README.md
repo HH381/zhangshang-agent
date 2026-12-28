@@ -25,13 +25,14 @@
 | --- | --- |
 | ⬇️ **[GitHub Releases（推荐）](../../releases/latest)** | 仓库的 Releases 页面：GitHub Actions 云端编译好的 APK 与完整源码包，点开即可下载 |
 | ⬇️ **[掌上Agent-v1.6.0.apk](https://aka.doubaocdn.com/s/ABwelyOsqS)** | 安装包（6.5 MB），Android 7.0+，下载后直接安装即可使用（备用直链） |
-| [掌上Agent-v1.6.0-源码.zip](https://aka.doubaocdn.com/s/o4SV8uKfsT) | 完整源码 + 本地推理库 `libzsllama.so` + 资源 + 签名密钥（2.5 MB） |
-| [网页下载页（掌上Agent-下载页.html）](https://aka.doubaocdn.com/s/eU6i2QCwBE) | 带截图与更新说明的下载页，二维码扫的就是它 |
+| [掌上Agent-v1.6.0-源码.zip](https://aka.doubaocdn.com/s/SJ6tHxjwyD) | 完整源码 + 本地推理库 `libzsllama.so` + 资源 + 签名密钥（2.5 MB） |
+| [网页下载页（掌上Agent-下载页.html）](https://aka.doubaocdn.com/s/nWUIcfIcP5) | 带截图与更新说明的下载页，二维码扫的就是它 |
 | [使用说明 README-掌上Agent.md](https://aka.doubaocdn.com/s/KbqZqJf4tO) | 全部功能、页面与配置细节 |
-| [掌上Agent-v1.6.0-测试报告.md](https://aka.doubaocdn.com/s/YsQo3Aznyn) | Android 9 模拟器实测记录、Bug 排查报告与未复测项说明 |
+| [掌上Agent-v1.6.0-测试报告.md](https://aka.doubaocdn.com/s/QI645Qi2X6) | Android 9 模拟器实测记录、Bug 排查报告与未复测项说明 |
 
 - 版本：`1.6.0`（versionCode 8）· 包名：`com.zhangshang.agent` · minSdk 24 / targetSdk 34 · arm64-v8a / x86_64
 - APK 大小：6,839,525 字节 · SHA-256：`90b996e97bc2486ccd5bb454081791dfa140ffc67969d18001cb6c94edf1dd80`
+- 源码包大小：2,673,890 字节 · SHA-256：`4d9a644774f20d4c75cc56210a03d27f01fe3f85df1ce1d7f649c440e3dc3289`
 - 与 v1.0–v1.5.x 同签名，可直接覆盖升级、数据保留。下载链接为 CDN 直链，如失效请提 Issue。
 
 ### 安装步骤
@@ -68,7 +69,7 @@
 4. **`Data.Msg` 过程字段**：`startedAt / endedAt / promptTokens / completionTokens / totalTokens / hasUsage / finishReason / model` 并持久化（兼容旧记录）。
 5. **mock_llm.py**：新增 `慢思考` / `deepthink` 慢思考分支，按 `stream_options.include_usage` 在流末尾返回 usage 块。
 
-> 模拟器实测（Android 9 API 28 x86_64，干净安装）：模型删除 3 个入口（已下载卡片删当前选用 / 删暂停任务 / 详情弹层删已下载模型）、思考框自动展开与 token 统计、3 步工具逐次审批、内置服务器 14 项 curl 行为、HTML 渲染与 JS 交互、重启自动恢复、Markdown 预览与最近改动回归。未复测：删除正被 llama 引擎加载的模型（仅代码走查）、局域网第二设备访问、数百 MB 真实下载、ARM 真机。完整记录与截图见 [测试报告](https://aka.doubaocdn.com/s/YsQo3Aznyn)。
+> 模拟器实测（Android 9 API 28 x86_64，干净安装）：模型删除 3 个入口（已下载卡片删当前选用 / 删暂停任务 / 详情弹层删已下载模型）、思考框自动展开与 token 统计、3 步工具逐次审批、内置服务器 14 项 curl 行为、HTML 渲染与 JS 交互、重启自动恢复、Markdown 预览与最近改动回归。未复测：删除正被 llama 引擎加载的模型（仅代码走查）、局域网第二设备访问、数百 MB 真实下载、ARM 真机。完整记录与截图见 [测试报告](https://aka.doubaocdn.com/s/QI645Qi2X6)。
 
 ## 仓库里有什么
 

@@ -25,13 +25,14 @@ Talk to it like Doubao / WorkBuddy, and it can read and write files you authoriz
 | --- | --- |
 | ⬇️ **[GitHub Releases (recommended)](../../releases/latest)** | The repo's Releases page: APK and full source package built in the cloud by GitHub Actions |
 | ⬇️ **[Zhangshang-Agent-v1.6.0.apk](https://aka.doubaocdn.com/s/ABwelyOsqS)** | Installer (6.5 MB), Android 7.0+, install directly (backup CDN link) |
-| [Zhangshang-Agent-v1.6.0-source.zip](https://aka.doubaocdn.com/s/o4SV8uKfsT) | Full source + native inference library `libzsllama.so` + resources + signing key (2.5 MB) |
-| [Download page (HTML, Chinese)](https://aka.doubaocdn.com/s/eU6i2QCwBE) | Screenshots + changelog page; the QR code points here |
+| [Zhangshang-Agent-v1.6.0-source.zip](https://aka.doubaocdn.com/s/SJ6tHxjwyD) | Full source + native inference library `libzsllama.so` + resources + signing key (2.5 MB) |
+| [Download page (HTML, Chinese)](https://aka.doubaocdn.com/s/nWUIcfIcP5) | Screenshots + changelog page; the QR code points here |
 | [User manual (Chinese) · README-掌上Agent.md](https://aka.doubaocdn.com/s/KbqZqJf4tO) | Every feature, screen and configuration detail |
-| [Test report (Chinese) · 掌上Agent-v1.6.0-测试报告.md](https://aka.doubaocdn.com/s/YsQo3Aznyn) | Android 9 emulator records, bug-fix report and what was not re-tested |
+| [Test report (Chinese) · 掌上Agent-v1.6.0-测试报告.md](https://aka.doubaocdn.com/s/QI645Qi2X6) | Android 9 emulator records, bug-fix report and what was not re-tested |
 
 - Version `1.6.0` (versionCode 8) · Package `com.zhangshang.agent` · minSdk 24 / targetSdk 34 · arm64-v8a / x86_64
 - APK size: 6,839,525 bytes · SHA-256: `90b996e97bc2486ccd5bb454081791dfa140ffc67969d18001cb6c94edf1dd80`
+- Source zip size: 2,673,890 bytes · SHA-256: `4d9a644774f20d4c75cc56210a03d27f01fe3f85df1ce1d7f649c440e3dc3289`
 - Same signing key as v1.0–v1.5.x, so it upgrades in place and keeps your data. Download links are CDN direct links; open an Issue if one expires.
 
 ### Install steps
@@ -68,7 +69,7 @@ Talk to it like Doubao / WorkBuddy, and it can read and write files you authoriz
 4. **`Data.Msg` process fields**: `startedAt / endedAt / promptTokens / completionTokens / totalTokens / hasUsage / finishReason / model`, persisted (old records compatible).
 5. **mock_llm.py**: `慢思考` / `deepthink` slow-thinking branch and usage tail chunk when `stream_options.include_usage` is sent.
 
-> Emulator results (Android 9 API 28 x86_64, clean install): model deletion via 3 paths (card delete selected / card delete paused / detail sheet delete), auto-expanding thinking box and token stats, 3-step tool approvals, 14 curl checks against the built-in server, HTML rendering and JS interaction, auto-restore after restart, Markdown preview and recent-changes regression. Not re-tested: deleting a model while loaded by llama (code review only), LAN access from a second device, a fresh multi-hundred-MB download, ARM devices. Full records and screenshots: [test report](https://aka.doubaocdn.com/s/YsQo3Aznyn) (Chinese).
+> Emulator results (Android 9 API 28 x86_64, clean install): model deletion via 3 paths (card delete selected / card delete paused / detail sheet delete), auto-expanding thinking box and token stats, 3-step tool approvals, 14 curl checks against the built-in server, HTML rendering and JS interaction, auto-restore after restart, Markdown preview and recent-changes regression. Not re-tested: deleting a model while loaded by llama (code review only), LAN access from a second device, a fresh multi-hundred-MB download, ARM devices. Full records and screenshots: [test report](https://aka.doubaocdn.com/s/QI645Qi2X6) (Chinese).
 
 ## What's in this repository
 
