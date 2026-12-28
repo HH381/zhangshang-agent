@@ -1,5 +1,30 @@
 # 更新日志
 
+## v1.6.0（2026-12-28）· 修复模型删除 + 对话过程可见 + 内置服务器 + HTML 预览
+
+版本号 1.5.0 → 1.6.0（versionCode 7 → 8），同签名，可直接覆盖升级。
+
+### 修复
+
+1. **模型详情弹层里「删不掉」**：`ModelHub.confirmDeleteDl()` 原来用 Activity Context 建 `AlertDialog`，被底部详情弹层整层盖住 → 新增 `confirmDeleteDl(r, Dialog host)`，用弹层自己的 `host.getContext()` 创建确认框，显示在最上层。
+2. **删除前不释放已加载的模型**：`LocalEngine` 新增 `closeIfLoaded(File)` / `isFileLoaded(File)`，`ModelHub.deleteDlFiles()` 在删 `.gguf` / `.part` 前先释放对应 llama 句柄。
+3. **删除失败仍提示「已删除」并删记录**：现在校验 `File.delete()` 后文件是否仍存在，失败 toast「删除失败：模型文件仍被占用，请先停止对话生成后重试」并保留记录。
+4. **删掉当前选用的本地模型后对话页不刷新**：`ModelHub.Listener` 新增 `onLocalSelectionCleared()`，`MainActivity` 清 `localModelKey`、刷新顶部药丸，空闲时重绘对话页回退在线模型。
+5. **暂停任务删除后 `.part` 残留**：同一 `deleteDlFiles()` 同时删文件与 `.part` 并校验。
+6. **对话没有过程**：思考框生成中自动展开并实时输出、结束后收起为「已深度思考 · 用时 X 秒」并记住手动展开状态；新增阶段状态行（每秒刷新）、底部「模型 · 用时 · 输出 N tokens（共 M）· 操作步数」统计、工具卡「第 N 步」序号。
+7. **OpenAI 接入不标准**：解析流式 `usage`（含 `choices: []` 尾块）与 `finish_reason`，兼容 `content` 数组；按服务商白名单（DeepSeek / 通义千问 / Kimi / 硅基流动 / OpenAI）发送 `stream_options.include_usage`。
+8. **HTML 只能看源码**：`openPreview()` 的 HTML 分支接入系统 WebView，新增「预览 / 源码」切换，支持 JS 交互，关闭弹层 / Activity 销毁时停止加载并销毁 WebView。
+
+### 新增
+
+1. **内置 HTTP 服务器 `LocalServer.java`**：纯 Java `ServerSocket`，默认 `127.0.0.1:8080` 起（被占用自动换到 8099），可选局域网绑定 `0.0.0.0`；只允许 GET / HEAD，支持 `index.html` 优先、中文卡片式目录浏览、Range 206/416、302 补斜杠、404/405/403、MIME、中文与空格文件名，`getCanonicalPath` 校验防目录穿越；`srv_on` / `srv_port` / `srv_lan` 持久化，重开 App 自动恢复。
+2. **文件页「内置服务器」卡片**：启动 / 停止、状态徽标「● 运行中 · 端口 N」、本机地址与复制、浏览器打开、允许局域网访问开关与橙色安全提示。
+3. **HTML 渲染预览**：服务器运行时 `loadUrl(本机地址 + 编码路径)`，未启动时 `loadDataWithBaseURL`。
+4. **`Data.Msg` 过程字段**：`startedAt / endedAt / promptTokens / completionTokens / totalTokens / hasUsage / finishReason / model` 并持久化（兼容旧记录）。
+5. **mock_llm.py**：新增 `慢思考` / `deepthink` 慢思考分支，按 `stream_options.include_usage` 在流末尾返回 usage 块。
+
+验证：Android 9（API 28）x86_64 模拟器实测：模型删除 3 个入口（已下载卡片删当前选用 / 删暂停任务 / 详情弹层删已下载模型）、思考框自动展开与统计、3 步工具逐次审批、内置服务器 14 项 curl 行为、HTML 渲染与 JS 交互、重启自动恢复、Markdown 预览与最近改动回归。未复测：删除正被 llama 引擎加载的模型、局域网第二设备访问、真实大文件重新下载、ARM 真机。详见《掌上Agent-v1.6.0-测试报告.md》。
+
 ## v1.5.0（2026-12-27）· 对话主页接入本地模型
 
 版本号 1.4.1 → 1.5.0（versionCode 6 → 7），同签名，可直接覆盖升级。
