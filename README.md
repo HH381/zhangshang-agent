@@ -33,7 +33,8 @@
 | [掌上Agent-v1.7.0-测试报告.md](https://aka.doubaocdn.com/s/mH8pz66nDg) | Android 9 模拟器实测记录、Bug 排查报告与未复测项说明 |
 
 - 版本：`1.7.0`（versionCode 9）· 包名：`com.zhangshang.agent` · minSdk 24 / targetSdk 34 · arm64-v8a / x86_64
-- APK 大小：6,856,200 字节 · SHA-256：`4aa2a1f8daccff57605d22ba0ebf1c1b5d1799e25607ad67ae9a4dd576080c2d`
+- 直链 APK 大小：6,856,200 字节 · SHA-256：`4aa2a1f8daccff57605d22ba0ebf1c1b5d1799e25607ad67ae9a4dd576080c2d`
+- GitHub Actions 构建的 Release APK 同为 6,856,200 字节，解压后逐文件与直链包一致（同一签名证书），仅 ZIP 时间戳不同 → SHA-256 为 `90d315397044f07e9c8f50e1d792190849b279b80409136300a37900348c94ce`；用哪个链接下载都可以，校验时按对应值比对。
 - 源码包大小：2,688,554 字节 · SHA-256：`c6e0bc58882b6f9c8279da2505aa3b44fa0e44e04ab6694286b47f484e9144a6`
 - 与 v1.0–v1.6.x 同签名，可直接覆盖升级、数据保留。下载链接为 CDN 直链，如失效请提 Issue。
 

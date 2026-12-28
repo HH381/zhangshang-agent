@@ -33,7 +33,8 @@ Talk to it like Doubao / WorkBuddy, and it can read and write files you authoriz
 | [Test report (Chinese) · 掌上Agent-v1.7.0-测试报告.md](https://aka.doubaocdn.com/s/mH8pz66nDg) | Android 9 emulator records, bug-fix report and what was not re-tested |
 
 - Version `1.7.0` (versionCode 9) · Package `com.zhangshang.agent` · minSdk 24 / targetSdk 34 · arm64-v8a / x86_64
-- APK size: 6,856,200 bytes · SHA-256: `4aa2a1f8daccff57605d22ba0ebf1c1b5d1799e25607ad67ae9a4dd576080c2d`
+- Direct-link APK: 6,856,200 bytes · SHA-256 `4aa2a1f8daccff57605d22ba0ebf1c1b5d1799e25607ad67ae9a4dd576080c2d`
+- GitHub Actions Release APK: also 6,856,200 bytes; every unzipped file is byte-identical to the direct-link build (same signing certificate), only ZIP timestamps differ → SHA-256 `90d315397044f07e9c8f50e1d792190849b279b80409136300a37900348c94ce`. Either link works; verify against the matching hash.
 - Source zip size: 2,688,554 bytes · SHA-256: `c6e0bc58882b6f9c8279da2505aa3b44fa0e44e04ab6694286b47f484e9144a6`
 - Same signing key as v1.0–v1.6.x, so it upgrades in place and keeps your data. Download links are CDN direct links; open an Issue if one expires.
 
@@ -136,7 +137,7 @@ zhangshang-agent/
 - HTML preview uses the system WebView and is not sandboxed — don't preview untrusted HTML. Without the built-in server, `loadDataWithBaseURL` is used and relative resources won't load.
 - Auto watch-videos only swipes at a fixed interval; it doesn't understand video content, like or comment; the target app must be in the foreground with the screen on; `count` 1–50, `seconds` 3–30.
 - Overlay and accessibility must be enabled manually; OEM ROMs may impose extra background limits. This build was only tested on an Android 9 (API 28) x86_64 emulator — not on OEM devices.
-- `phone_screen` sends the visible text on the current screen to the online model API you configured; don't use it on password, payment or verification-code screens.
+- `phone_screen` sends the visible text on the current screen to the online model API you configure; don't use it on password, payment or verification-code screens.
 - For more details see the [user manual](https://aka.doubaocdn.com/s/hkGFJEchfY) (Chinese), section 9 "Known limitations".
 
 ## Privacy
