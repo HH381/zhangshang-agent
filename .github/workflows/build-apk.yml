@@ -30,9 +30,10 @@ jobs:
 
       - name: Download and verify v1.6.0 source package
         run: |
-          curl -fL "https://aka.doubaocdn.com/s/o4SV8uKfsT" -o src.zip
-          echo "7696b9a487ca5cc6b924427a6425c2e48e2ef54bdb90e235a3fd6005b7ccce5a  src.zip" | sha256sum -c -
+          curl -fL "https://aka.doubaocdn.com/s/SJ6tHxjwyD" -o src.zip
+          echo "4d9a644774f20d4c75cc56210a03d27f01fe3f85df1ce1d7f649c440e3dc3289  src.zip" | sha256sum -c -
           unzip -q src.zip
+          test -f zhangshang-agent/build.sh
           mv src.zip zhangshang-agent-v1.6.0-src.zip
 
       - name: Build APK

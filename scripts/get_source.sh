@@ -4,8 +4,8 @@
 set -e
 
 ZIP="zhangshang-agent-v1.6.0-src.zip"
-URL="https://aka.doubaocdn.com/s/o4SV8uKfsT"
-SHA256="7696b9a487ca5cc6b924427a6425c2e48e2ef54bdb90e235a3fd6005b7ccce5a"
+URL="https://aka.doubaocdn.com/s/SJ6tHxjwyD"
+SHA256="4d9a644774f20d4c75cc56210a03d27f01fe3f85df1ce1d7f649c440e3dc3289"
 
 if [ ! -f "$ZIP" ]; then
   echo "正在下载源码包…"
@@ -14,4 +14,5 @@ fi
 
 echo "$SHA256  $ZIP" | sha256sum -c -
 unzip -q -o "$ZIP"
+test -f zhangshang-agent/build.sh
 echo "完成：已解压到 ./zhangshang-agent/（修改 build.sh 顶部的 JAVA_HOME / SDK 路径后运行 ./build.sh）"
