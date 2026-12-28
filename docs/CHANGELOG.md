@@ -1,5 +1,38 @@
 # 更新日志
 
+## v1.7.0（2026-12-28）· 内置浏览器 + 13 项 bug 修复 + 七牛云 AI 预设
+
+版本号 1.6.0 → 1.7.0（versionCode 8 → 9），同签名，可直接覆盖升级。
+
+### 新增
+
+1. **内置浏览器 `BrowserPage.java`**（约 750 行）+ 4 个矢量图标（`ic_globe` / `ic_arrow_right` / `ic_refresh` / `ic_home`）：底部导航变 5 个 Tab（对话 / 文件 / 浏览器 / 模型 / 设置）。
+2. **起始页 / 地址栏 / 底部工具栏**：纯原生起始页（内置服务器状态卡片、常用网站 2×2、最近访问最多 8 条可清空）；地址栏归一（http(s) 直通、内网地址补 `http://`、带点域名补 `https://`、关键词必应搜索 `https://cn.bing.com/search?q=`、拒绝 `javascript:` / `file:` / `content:` / `intent:` / `blob:`、触摸聚焦自动全选）；2.5dp 进度条；底部工具栏后退 / 前进 / 主页 / 刷新（不可用 alpha 0.3）。
+3. **WebView 与安全**：开启 JS / DOM Storage / 宽视口 / 缩放；关闭文件访问与 content 访问；禁地理定位与表单密码保存；混合内容兼容；SSL 错误取消并显示原生错误页；http(s) / about / data 留在应用内，其它 scheme 交系统；主框架 `onReceivedError` 显示「无法打开该网页 + 原因 + URL + 重新加载」。
+4. **网页下载**：独立线程，手动处理 301/302/303/307/308（最多 10 次），UA、15s/30s 超时、`.part` 临时文件、重名 `name(1).ext`，保存到 `getExternalFilesDir("browser_downloads")`；toast 开始 / 完成 / 失败；下载完成后地址栏还原为当前页面并清进度条；`blob:` / `data:` 提示不支持。
+5. **最近访问**：`onPageFinished` 且非错误时记录（标题优先，空则 host），`Data.loadBrowserHistory/saveBrowserHistory` 存 prefs `browser_hist`（JSONArray，最多 12 条），起始页展示 8 条，可清空。
+6. **文件预览「浏览器打开」**：工作区 `.html` 预览头部新增按钮：启动内置服务器 → 关闭预览 → 内置浏览器打开 `http://127.0.0.1:8080/<相对路径>`；预览内 http(s) 外链与服务器卡片「浏览器打开」也走内置浏览器。
+7. **七牛云 AI 预设**：`Data.PROVIDER_KEYS / NAMES / BASES / MODELS` 增加 qiniu：`https://api.qnaigc.com/v1`，模型 `qiniu/conatus-free`、`deepseek-v3.1`、`qwen3-max`、`glm-4.5`。不内置任何 Key。
+8. **系统提示词与关于文案**：`Agent` 提示词补充内置浏览器；设置页关于文案改为 WebView 仅用于 HTML 预览与内置浏览器；`appVersionName()` 兜底 `1.7.0`。
+
+### 修复（13 项）
+
+1. **文件移动自子目录校验失效**：`FsBridge.move()` 用 `from.root == to.root` 比较对象引用（`loadRoots()` 每次新建实例，恒为 false）→ 改为按 `root.name` 比较；`Tools.buildPreview move_file` 补「目标在自己 / 子目录」拦截。
+2. **写入 mode 空值**：`FsBridge.write()` 对空字符串或字面量 `"null"` 归一为 overwrite。
+3. **内置服务器中文目录 302 错误**：`LocalServer` 的 `encodePath(rawPath)` 二次编码且丢前导 `/` → `"/" + encodePath(decoded) + "/"`；404 文案用 `esc(decoded)`。
+4. **SSE 长行崩溃**：`NetClient` 改用首行判断 SSE，是则用 `SequenceInputStream` 拼回流，不再受 `mark(16384)` / `Mark invalid` 限制。
+5. **本地对话失败后连续 user**：`LocalChat` 失败或停止且无输出时撤回尾部 user 消息（避免 Qwen 模板「角色必须交替」报错）。
+6. **本地对话停止后仍启动推理**：加载完成回调检查弹层存活与停止标记；输入框加 TextWatcher 实时刷新发送键颜色。
+7. **LocalAgent 历史不交替**：构造历史时强制 user / assistant 交替（连续 user 保留最新、连续 assistant 丢后一条、去掉尾部 assistant）。
+8. **ModelHub 下载任务并发**：`tasks` 改 `ConcurrentHashMap`；`finally` 仅当 `tasks.get(key) == task` 才 remove。
+9. **预览异步串台**：`MainActivity` 新增 `previewSeq`（4 处异步回调校验，`onDismiss` 自增）；HTML 渲染失败隐藏 htmlBar。
+10. **局域网开关失败状态不一致**：切换失败时 `saveServerOn(false)` 并正确 toast。
+11. **悬浮球启动异常**：`startForegroundService` 包 try/catch。
+12. **浏览器自测问题**：触摸聚焦地址栏不全选 → `OnFocusChangeListener` + `post selectAll`；下载后地址栏变成下载地址、进度条卡住 → 下载开始时还原地址栏 / `lastUrl` 并清进度。
+13. **版本与文案**：`appVersionName()` 兜底 `1.7.0`；关于文案、系统提示词更新。
+
+验证：Android 9（API 28）x86_64 模拟器，覆盖安装 v1.6.0 → v1.7.0 数据保留；浏览器 13 项交互、对话审批与撤销、历史 / 技能 / 专家弹层、模型库页、七牛云预设字段填充、强制停止重开后服务器自动恢复；logcat 无本 App 崩溃。未复测：完整 GGUF 下载加载对话、悬浮球与无障碍保活、ARM 真机、局域网第二设备访问、七牛云真实 Key 在 App 内对话（免费模型曾返回 429 `free_campaign_global_limit`）。详见《掌上Agent-v1.7.0-测试报告.md》。
+
 ## v1.6.0（2026-12-28）· 修复模型删除 + 对话过程可见 + 内置服务器 + HTML 预览
 
 版本号 1.5.0 → 1.6.0（versionCode 7 → 8），同签名，可直接覆盖升级。

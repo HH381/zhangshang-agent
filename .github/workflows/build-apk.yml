@@ -28,13 +28,13 @@ jobs:
           yes | "$SDKM" --licenses > /dev/null || true
           "$SDKM" "platforms;android-34" "build-tools;34.0.0" > /dev/null
 
-      - name: Download and verify v1.6.0 source package
+      - name: Download and verify v1.7.0 source package
         run: |
-          curl -fL "https://aka.doubaocdn.com/s/SJ6tHxjwyD" -o src.zip
-          echo "4d9a644774f20d4c75cc56210a03d27f01fe3f85df1ce1d7f649c440e3dc3289  src.zip" | sha256sum -c -
+          curl -fL "https://aka.doubaocdn.com/s/racc7XqtmU" -o src.zip
+          echo "c6e0bc58882b6f9c8279da2505aa3b44fa0e44e04ab6694286b47f484e9144a6  src.zip" | sha256sum -c -
           unzip -q src.zip
           test -f zhangshang-agent/build.sh
-          mv src.zip zhangshang-agent-v1.6.0-src.zip
+          mv src.zip zhangshang-agent-v1.7.0-src.zip
 
       - name: Build APK
         run: |
@@ -42,35 +42,36 @@ jobs:
           sed -i 's|^export JAVA_HOME=.*|export JAVA_HOME="${JAVA_HOME:?}"|' build.sh
           sed -i 's|^SDK=.*|SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME}}"|' build.sh
           chmod +x build.sh
-          ./build.sh "$GITHUB_WORKSPACE/zhangshang-agent-v1.6.0.apk"
-          ls -l "$GITHUB_WORKSPACE/zhangshang-agent-v1.6.0.apk"
+          ./build.sh "$GITHUB_WORKSPACE/zhangshang-agent-v1.7.0.apk"
+          ls -l "$GITHUB_WORKSPACE/zhangshang-agent-v1.7.0.apk"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: zhangshang-agent-v1.6.0-apk
-          path: zhangshang-agent-v1.6.0.apk
+          name: zhangshang-agent-v1.7.0-apk
+          path: zhangshang-agent-v1.7.0.apk
           if-no-files-found: error
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.6.0
-          name: 掌上Agent v1.6.0 · 安卓安装包
+          tag_name: v1.7.0
+          name: 掌上Agent v1.7.0 · 安卓安装包
           body: |
-            ## 掌上Agent v1.6.0（Android）
+            ## 掌上Agent v1.7.0（Android）
 
-            纯原生安卓 AI 智能体：修复「模型删不掉」，对话过程可见，新增内置 HTTP 服务器与 HTML 渲染预览。
+            纯原生安卓 AI 智能体：新增第 5 个 Tab「浏览器」，全功能复查并修复 13 处 bug，设置页新增七牛云 AI 预设。
 
-            - **下载即装**：下载下方 `zhangshang-agent-v1.6.0.apk`，Android 7.0+ 直接安装
-            - 版本 `1.6.0`（versionCode 8）· 包名 `com.zhangshang.agent` · arm64-v8a / x86_64
-            - 修复：模型详情弹层删除确认框被弹层盖住（改用弹层 Context）、删除前先释放正在加载的 llama 引擎并校验 `File.delete()` 结果、删除当前本地模型后对话页药丸自动回退在线、暂停任务的 `.part` 一并清理
-            - 新增：思考框生成中自动展开、阶段状态行「正在请求模型 / 正在深度思考 / 正在生成回复 · 已用 N 秒」、回复底部「模型 · 用时 · 输出 tokens（共 N）· 步骤数」、工具卡「第 N 步」；解析流式 `usage` / `finish_reason`，按服务商发送 `stream_options.include_usage`
-            - 新增：文件页内置 HTTP 服务器（默认 `127.0.0.1:8080`，可选局域网、Range、中文文件名、防目录穿越、重启自动恢复）；应用内 HTML 渲染预览（预览 / 源码切换，WebView 仅用于渲染用户 HTML 文件）
-            - 本安装包由 GitHub Actions 从 v1.6.0 源码包自动构建并签名（与作者发布同一签名证书，可覆盖升级）
-            - 完整源码包 `zhangshang-agent-v1.6.0-src.zip` 同时附在本 Release 下方
-            - 使用说明与实测记录见仓库 README 与《掌上Agent-v1.6.0-测试报告.md》
+            - **下载即装**：下载下方 `zhangshang-agent-v1.7.0.apk`，Android 7.0+ 直接安装
+            - 版本 `1.7.0`（versionCode 9）· 包名 `com.zhangshang.agent` · arm64-v8a / x86_64
+            - 新增：**内置浏览器**（BrowserPage.java，~750 行）——原生起始页、地址栏与必应搜索、进度条、底部工具栏后退 / 前进 / 主页 / 刷新、JavaScript 与相对链接、网页下载（重定向 / .part / 重名 (1) 编号 / 保存到应用专属 browser_downloads/）、原生错误页、最近访问；工作区 HTML 预览新增「浏览器打开」
+            - 新增：设置页服务商「七牛云 AI」预设（`https://api.qnaigc.com/v1`，模型 `qiniu/conatus-free` / `deepseek-v3.1` / `qwen3-max` / `glm-4.5`；不内置任何 Key）
+            - 修复 13 项：文件移动自子目录校验失效（root 引用比较→按名称）、写入 mode 空值、内置服务器中文目录 302 二次编码、SSE 单行 >16KB 解析崩溃、本地对话失败后连续 user、停止后仍推理、LocalAgent 历史交替、ModelHub 下载任务并发移除、预览异步串台、局域网开关失败状态、悬浮球启动异常、浏览器地址栏全选与下载后地址栏还原、版本与文案
+            - 模拟器实测（Android 9 x86_64）：覆盖安装 v1.6.0 → v1.7.0 数据保留；浏览器 13 项交互、对话审批与撤销、历史 / 技能 / 专家弹层、模型库页、七牛云预设字段填充、服务器自动恢复；详细记录与未复测项见《掌上Agent-v1.7.0-测试报告.md》
+            - 本安装包由 GitHub Actions 从 v1.7.0 源码包自动构建并签名（与作者发布同一签名证书，可覆盖升级）
+            - 完整源码包 `zhangshang-agent-v1.7.0-src.zip` 同时附在本 Release 下方
+            - 下载页：https://aka.doubaocdn.com/s/zjTVJVIl0t · 使用说明见仓库 README
           files: |
-            zhangshang-agent-v1.6.0.apk
-            zhangshang-agent-v1.6.0-src.zip
+            zhangshang-agent-v1.7.0.apk
+            zhangshang-agent-v1.7.0-src.zip
           fail_on_unmatched_files: true
