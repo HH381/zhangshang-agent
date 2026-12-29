@@ -1,5 +1,30 @@
 # 更新日志
 
+## v1.8.0（2026-12-29）· 本地模型修复（llama.cpp b6000）+ 在线思考过程 + 命令/脚本自控 + 9 项修复
+
+版本号 1.7.0 → 1.8.0（versionCode 9 → 10），同签名，可直接覆盖升级。
+
+### 新增
+
+1. **本地 GGUF 模型加载修复**：llama.cpp 由 b4500 升级到 **b6000** 重新交叉编译 `libzsllama.so`（arm64-v8a + x86_64，arm64 ELF LOAD 0x4000 对齐，满足 16KB 页设备），`jni/zsllama.cpp` 适配 b6000 API，支持 Qwen3 / Gemma 3 等新架构；`LocalAgent` 失败提示补充 Qwen3 / Gemma 3；本地对话 `MAX_NEW` 提升到 768；本地流式输出接入 `ThinkSplitter` 与可折叠思考框。
+2. **在线思考过程**：`NetClient.ThinkSplitter` 修复末尾标签判断；兼容 `reasoning_content / reasoning / reasoning_text / thinking / thinking_content / reasoning_details / thought`、数组 content、SSE 分块与 `finish()` 收尾；正文内 `<think>…</think>` 自动拆入思考框；设置页新增「思考过程（部分模型需要手动开启）」三档 自动 / 开启 / 关闭（`Data.Settings.thinkingMode` 持久化）；`Agent.applyThinkingOptions` 支持 `enable_thinking` / 智谱 `thinking`，自动档对自定义网关上的 Qwen3 等推理模型也会开启。
+3. **`ShellBridge.java` + `run_shell` 工具**：App 沙盒内 `/system/bin/sh -c` 真实执行命令 / 脚本，默认 cwd `/工作区`（只允许工作区子目录），timeout 1–120 秒，输出上限 64KB；返回 JSON（ok / exit_code / timed_out / canceled / duration_ms / cwd / command / output / output_truncated / note）；`Agent.abort()` 时 `ShellBridge.cancelAll()`；修改类工具先弹审批卡（命令预览），结果卡片显示退出码、耗时与输出块；新增 `res/drawable/ic_terminal.xml`。
+4. **`AppBridge.java` + `app_control` 工具**：`open_page`（chat / files / browser / models / settings）、`open_url`（仅 http/https，用内置浏览器打开）、`server_start`、`server_stop`；只读免审批；切页前自动收起键盘；卡片摘要显示实际结果。
+
+### 修复（9 项，均已编译进最终 APK）
+
+1. **下载的本地模型点使用全部加载失败**：旧 llama.cpp b4500 不支持 Qwen3 / Gemma 3 等新架构，且 arm64 原生库 4KB 对齐不满足 16KB 页设备 → 升级 b6000 重编并适配 JNI。
+2. **`ThinkSplitter.partialSuffix` 标签拆分**：原来从 `from` 位置比较，标签跨 chunk 时可能误判 / 丢字 → 改为比较字符串末尾。
+3. **「自动」思考模式不触发自定义网关 Qwen3 模型** → 修正为 `(force || reasoningName) && 非 openai/deepseek/kimi` 时发送 `enable_thinking: true`。
+4. **`app_control` 卡片只显示「已完成」** → `doneSummary` 在 `app_control` 且有结果时直接返回结果文本。
+5. **`open_page` / `open_url` 后软键盘盖住页面** → 切页前 `hideKeyboard()`。
+6. **`app_control` 的 `new_chat` 永远失败**（工具执行期间 `Agent.isBusy()` 必为 true）→ 从 schema、系统提示词、处理器与错误文案中删除。
+7. **点停止后 `run_shell` 命令继续跑满 30 / 120 秒**：Android 9 上 `Process.destroy()` 对 `sh` 不可靠，且 `waitFor()` 无限阻塞 → 取消 / 超时分支主动杀进程树，最多轮询 1.2 秒。
+8. **Android 9 内核没有 `/proc/<pid>/task/<pid>/children`** → 增加扫描 `/proc/<pid>/stat` 第 4 列 PPID 的 BFS 兜底收集子孙进程。
+9. **停止后子进程残留 / 杀进程顺序错误**：先杀子进程会让 `sh` 继续执行下一条命令 → 先收集子孙，先 SIGKILL `sh` 再 SIGKILL 子进程。
+
+验证：Android 9（API 28）x86_64 模拟器（v1.8.0 最终包）：真实 `Qwen3-0.6B-UD-Q2_K_XL.gguf`（301,727,424 B）加载成功（40.468 秒，上下文 2048，1 线程），流式输出思考「正在思考… 5 字」+ 正文「用户您好」，停止后状态正确（TCG 极慢，未等完整答案）；mock 验证思考三档参数（on / off / auto 均符合预期）、`<think>` 标签拆分、run_shell 单命令 / 两步脚本 / 停止 / 超时无残留、app_control 四项动作与卡片摘要、内置浏览器打开本机服务器、删除模型清空记录；logcat 无本 App 崩溃。未在 ARM 真机实测；`https://example.com/` 在模拟器旧 WebView 报 SSL 证书错误（环境问题）。详见《掌上Agent-v1.8.0-测试报告.md》。
+
 ## v1.7.0（2026-12-28）· 内置浏览器 + 13 项 bug 修复 + 七牛云 AI 预设
 
 版本号 1.6.0 → 1.7.0（versionCode 8 → 9），同签名，可直接覆盖升级。
