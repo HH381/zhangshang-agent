@@ -28,13 +28,13 @@ jobs:
           yes | "$SDKM" --licenses > /dev/null || true
           "$SDKM" "platforms;android-34" "build-tools;34.0.0" > /dev/null
 
-      - name: Download and verify v1.8.0 source package
+      - name: Download and verify v1.9.0 source package
         run: |
-          curl -fL "https://aka.doubaocdn.com/s/6nN5P7Csam" -o src.zip
-          echo "2493f4c2d88e609e8e17d2e7c44befa0967e991ddd17f840220915104604742d  src.zip" | sha256sum -c -
+          curl -fL "https://aka.doubaocdn.com/s/0Xen2blTHf" -o src.zip
+          echo "dad181b4de74f8b35843a760db641cce6ad1b7c7f556655d3c8a245c24cfc4ff  src.zip" | sha256sum -c -
           unzip -q src.zip
           test -f zhangshang-agent/build.sh
-          mv src.zip zhangshang-agent-v1.8.0-src.zip
+          mv src.zip zhangshang-agent-v1.9.0-src.zip
 
       - name: Build APK
         run: |
@@ -42,38 +42,37 @@ jobs:
           sed -i 's|^export JAVA_HOME=.*|export JAVA_HOME="${JAVA_HOME:?}"|' build.sh
           sed -i 's|^SDK=.*|SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME}}"|' build.sh
           chmod +x build.sh
-          ./build.sh "$GITHUB_WORKSPACE/zhangshang-agent-v1.8.0.apk"
-          ls -l "$GITHUB_WORKSPACE/zhangshang-agent-v1.8.0.apk"
+          ./build.sh "$GITHUB_WORKSPACE/zhangshang-agent-v1.9.0.apk"
+          ls -l "$GITHUB_WORKSPACE/zhangshang-agent-v1.9.0.apk"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: zhangshang-agent-v1.8.0-apk
-          path: zhangshang-agent-v1.8.0.apk
+          name: zhangshang-agent-v1.9.0-apk
+          path: zhangshang-agent-v1.9.0.apk
           if-no-files-found: error
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.8.0
-          name: 掌上Agent v1.8.0 · 安卓安装包
+          tag_name: v1.9.0
+          name: 掌上Agent v1.9.0 · 小肥鱼 / 大肥鱼悬浮助手
           body: |
-            ## 掌上Agent v1.8.0（Android）
+            ## 掌上Agent v1.9.0（Android）
 
-            纯原生安卓 AI 智能体：修复下载的本地 GGUF 模型点使用加载失败（llama.cpp 升级 b6000），在线思考过程完整可见，新增 run_shell 命令 / 脚本执行与 app_control App 自控，共修复 9 项问题。
+            纯原生安卓 AI 智能体：悬浮窗从「掌」字圆球换成原创纯 Canvas 绘制的 **小肥鱼 / 大肥鱼** 悬浮助手，重做克制的浅色悬浮控制面板，并全面检查修复 12 项问题。
 
-            - **下载即装**：下载下方 `zhangshang-agent-v1.8.0.apk`，Android 7.0+ 直接安装
-            - 版本 `1.8.0`（versionCode 10）· 包名 `com.zhangshang.agent` · arm64-v8a / x86_64 · 与 v1.0–v1.7.x 同签名，可覆盖升级
-            - 新增 / 修复 1：**本地 GGUF 加载** —— llama.cpp b6000 重编 x86_64 + arm64-v8a 原生库（支持 Qwen3 / Gemma 3 等新架构，arm64 ELF 0x4000 对齐），真实 Qwen3-0.6B Q2 模型在模拟器加载成功并流式输出思考 + 正文，最大输出 768 token
-            - 新增 / 修复 2：**在线思考过程** —— 兼容 reasoning_content 等 7 种字段、content 数组、SSE 分块与正文 `<think>` 标签拆分；设置页新增 自动 / 开启 / 关闭 三档；自动档对自定义网关 Qwen3 也发 `enable_thinking`
-            - 新增 3：**`run_shell` 命令 / 脚本执行** —— App 沙盒 `/system/bin/sh`，默认工作区 `/工作区`（只允许子目录），timeout 1–120 秒、输出上限 64KB，审批后执行；停止 / 超时清理 sh 与子进程树（模拟器验证无残留）
-            - 新增 4：**`app_control` App 自控** —— open_page / open_url（内置浏览器）/ server_start / server_stop，只读免审批，切页前收键盘
-            - 其余修复：ThinkSplitter 跨 chunk 标签末尾判断、app_control 结果卡片摘要不再只显示「已完成」、删除永远失败的 new_chat、Android 9 无 children 文件时用 /proc/*/stat PPID BFS 收集子孙进程、先杀 sh 再杀子进程；共 9 项
-            - 模拟器实测（Android 9 x86_64，TCG 无硬件加速）：真实 Qwen3-0.6B GGUF 加载 / 流式思考 / 停止、思考三档参数、run_shell 单命令 / 两步脚本 / 停止 / 超时、app_control 四项动作、内置浏览器打开本机服务器、模型删除；logcat 无崩溃。未在 ARM 真机实测；本地生成受 TCG 速度限制未等完整答案，详见《掌上Agent-v1.8.0-测试报告.md》
-            - 本安装包由 GitHub Actions 从 v1.8.0 源码包自动构建并签名（与作者发布同一签名证书，可覆盖升级）
-            - 完整源码包 `zhangshang-agent-v1.8.0-src.zip` 同时附在本 Release 下方
-            - 下载页：https://aka.doubaocdn.com/s/EJBSdJvvz3 · 备用 APK 直链：https://aka.doubaocdn.com/s/BgUGwekKym · 使用说明见仓库 README
+            - **下载即装**：下载下方 `zhangshang-agent-v1.9.0.apk`，Android 7.0+ 直接安装
+            - 版本 `1.9.0`（versionCode 11）· 包名 `com.zhangshang.agent` · arm64-v8a / x86_64 · 与 v1.0–v1.8.0 同签名，可覆盖升级、数据保留
+            - 新增 1：**小肥鱼 / 大肥鱼悬浮助手** —— `FatFishView.java` 原生 Canvas 原创绘制（蓝身白肚皮、侧鳍、腮红、眨眼、微笑；大肥鱼带喷水呆毛 + 气泡，小肥鱼更紧凑），白圆底 + 细描边 + 柔和阴影；面板一键切换形态并持久化；拖动吸边、面板自动摆到另一侧；看视频时鱼身显示绿色进度环
+            - 新增 2：**悬浮面板重做** —— 252dp 浅色克制卡片：38dp 鱼头像、状态卡、「悬浮形态」小肥鱼/大肥鱼 chip、回到对话 / 停止任务、看视频 ×3 / ×5、关闭悬浮球、无障碍未开琥珀提示
+            - 新增 3：**通知与设置页同步** —— 通知图标换为小鱼剪影 `ic_fish`，标题「掌上Agent · 小肥鱼」，正文跟随当前形态；设置页新增 38dp 鱼预览与「小肥鱼大肥鱼悬浮球」卡片，主页欢迎页新增 54dp 鱼吉祥物
+            - 修复 12 项：开启提示早于 addBall、onDestroy 后迟到通知回贴、旋转后悬浮鱼出屏 / 面板溢出、连点看视频未检查占位结果、无障碍未开时面板压住系统设置页、onTaskRemoved 与通知动作按钮 Android 12+ 后台启动不稳、切形态 / 反复重建窗口触发 SurfaceControl 超时、状态文案不随形态、面板「回到对话」不切页（新增 onNewIntent）、首次通知文案不随形态、动画 60fps VSync 空转费电
+            - 模拟器实测（Android 9 x86_64，TCG 无硬件加速，最终包）：覆盖安装数据保留、主页 / 设置 / 开启悬浮鱼 / 大肥鱼面板 / 切小肥鱼 / 收起重开 / 拖拽吸边 / 无障碍页点「回到对话」/ 关闭清理 / 划掉后台保活均通过；**自动看视频 ×3 未完成整段 UI 回归**（TCG 下 dispatchGesture 被系统拒绝，随后 system_server 被 Watchdog 重启，非本 App 崩溃），如实说明
+            - 本安装包由 GitHub Actions 从 v1.9.0 源码包自动构建并签名（与作者发布同一签名证书，可覆盖升级）
+            - 完整源码包 `zhangshang-agent-v1.9.0-src.zip` 同时附在本 Release 下方
+            - 下载页：https://aka.doubaocdn.com/s/aFDC2kL39L · 备用 APK 直链：https://aka.doubaocdn.com/s/mUuUfpAwEP · 使用说明与测试报告见仓库 README
           files: |
-            zhangshang-agent-v1.8.0.apk
-            zhangshang-agent-v1.8.0-src.zip
+            zhangshang-agent-v1.9.0.apk
+            zhangshang-agent-v1.9.0-src.zip
           fail_on_unmatched_files: true
