@@ -28,13 +28,13 @@ jobs:
           yes | "$SDKM" --licenses > /dev/null || true
           "$SDKM" "platforms;android-34" "build-tools;34.0.0" > /dev/null
 
-      - name: Download and verify v1.9.1 source package
+      - name: Download and verify v1.10.0 source package
         run: |
-          curl -fL "https://aka.doubaocdn.com/s/Ts2Uhsk99I" -o src.zip
-          echo "2e3892b5f62851e83fc4db7192f51b1e39598aad0939e95789e67f9ebb66eacc  src.zip" | sha256sum -c -
+          curl -fL "https://aka.doubaocdn.com/s/VhUElxUECD" -o src.zip
+          echo "65d2b6bcd6c36f1077402b09484d5764cde0cb2d1089b8c19a6bf0056b016803  src.zip" | sha256sum -c -
           unzip -q src.zip
           test -f zhangshang-agent/build.sh
-          mv src.zip zhangshang-agent-v1.9.1-src.zip
+          mv src.zip zhangshang-agent-v1.10.0-src.zip
 
       - name: Build APK
         run: |
@@ -42,38 +42,38 @@ jobs:
           sed -i 's|^export JAVA_HOME=.*|export JAVA_HOME="${JAVA_HOME:?}"|' build.sh
           sed -i 's|^SDK=.*|SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME}}"|' build.sh
           chmod +x build.sh
-          ./build.sh "$GITHUB_WORKSPACE/zhangshang-agent-v1.9.1.apk"
-          ls -l "$GITHUB_WORKSPACE/zhangshang-agent-v1.9.1.apk"
+          ./build.sh "$GITHUB_WORKSPACE/zhangshang-agent-v1.10.0.apk"
+          ls -l "$GITHUB_WORKSPACE/zhangshang-agent-v1.10.0.apk"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: zhangshang-agent-v1.9.1-apk
-          path: zhangshang-agent-v1.9.1.apk
+          name: zhangshang-agent-v1.10.0-apk
+          path: zhangshang-agent-v1.10.0.apk
           if-no-files-found: error
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.9.1
-          name: 掌上Agent v1.9.1 · 自动看视频全链路修复与实测
+          tag_name: v1.10.0
+          name: 掌上Agent v1.10.0 · 中英界面语言
           body: |
-            ## 掌上Agent v1.9.1（Android）
+            ## 掌上Agent v1.10.0（Android）
 
-            纯原生安卓 AI 智能体。v1.9.1 补齐 v1.9.0 未完成的「自动看视频」整段链路实测，并修复 3 个真实问题 + 1 项手势诊断改进。
+            纯原生安卓 AI 智能体。v1.10.0 新增应用内中英界面语言（入口只在设置页底部「语言 / Language」卡片，不在首页），并自查修复 10 项界面问题。
 
-            - **下载即装**：下载下方 `zhangshang-agent-v1.9.1.apk`，Android 7.0+ 直接安装
-            - 版本 `1.9.1`（versionCode 12）· 包名 `com.zhangshang.agent` · arm64-v8a / x86_64 · 与 v1.0–v1.9.0 同签名，可覆盖升级、数据保留
-            - 修复 1（严重，静默失败）：从悬浮面板点「看视频 ×3 / ×5」时面板没有收起，378×~458px 的面板窗口盖住屏幕中央上滑起点，触摸被面板吃掉——日志显示 `swipe up ok`、进度照样 +1，但底层 App 完全没动。现在 `quickWatch()` 成功后立刻 `hidePanel()`，`onPhoneTask()` 任务中自动收起面板，`runWatch()` 每次上滑前通知主线程收起并等 200ms，三重兜底
-            - 修复 2：看视频途中点开小鱼查看进度/准备停止，下一次上滑前面板自动收起，不打断任务；面板打开期间「停止任务」仍可点
-            - 修复 3：Android 7.0 首次启动自动弹软键盘挡住欢迎页 → `MainActivity` 增加 `windowSoftInputMode="stateHidden|adjustResize"`
-            - 改进：`dispatchOnMain()` 等待 6 秒，并区分记录 `gesture rejected / cancelled / timeout`
-            - 实测（Android 7.0 API 24 x86_64 模拟器，540×960，TCG 无硬件加速）：v1.9.0 复现面板不收起、Settings 不动但日志计数 1/3；v1.9.1 看视频 ×3 完整完成、Settings 从 Suggestions 真实滚动到 Device/Display、鱼身 1/3 绿色进度环、完成后「已完成（共 3 个）」、×5 运行中面板显示 1/5、4/5 时停止显示「已停止（完成 4/5）」、面板自动收起全部通过；最终包冷启动无键盘、复位 Settings 后再跑 ×3 正常滚动；全程无本 App FATAL
-            - 如实说明：Android 9（API 28）720×1280 老 AVD 在 TCG 下仍有系统级输入注入超时 / Watchdog 重启（非本 App 崩溃），完整回归改在 Android 7.0 AVD 完成；v1.8.0 / v1.9.0 已测的对话、本地 GGUF、run_shell、app_control、内置浏览器 / 服务器、模型下载删除、专家 / Skill 等未重跑；未在 ARM 真机实测
-            - 本安装包由 GitHub Actions 从 v1.9.1 源码包自动构建并签名（与作者发布同一签名证书，可覆盖升级）
-            - 完整源码包 `zhangshang-agent-v1.9.1-src.zip` 同时附在本 Release 下方
-            - 下载页：https://aka.doubaocdn.com/s/Jjhm5dPY5i · 备用 APK 直链：https://aka.doubaocdn.com/s/CvxWPjH16U · 使用说明与测试报告见仓库 README
+            - **下载即装**：下载下方 `zhangshang-agent-v1.10.0.apk`，Android 7.0+ 直接安装
+            - 版本 `1.10.0`（versionCode 13）· 包名 `com.zhangshang.agent` · arm64-v8a / x86_64 · 与 v1.0–v1.9.1 同签名，可覆盖升级、数据保留
+            - 中英界面：设置页底部「语言 / Language」卡片提供「简体中文」与「English」，默认简体中文；切换立即生效并保存在本机，冷启动保持；`recreate()` 后仍停在设置页原滚动位置
+            - 新增 `Lang.java`：约 300 条精确词条 + 约 60 条正则规则；所有原始 setText / setHint / AlertDialog 接入翻译，系统弹窗按钮（CANCEL / CLEAR）也变英文
+            - 悬浮窗联动：`OverlayService` 新增 `ACTION_REFRESH_LANG`，切语言时重建已打开面板并刷新通知文案，不重启服务
+            - 自查修复 10 项：当前专家后缀只翻一半、版本行「原生 Android」未翻、自定义补充要求 hint 未翻、服务商列表未翻、悬浮通知 / 面板未随语言刷新、模型库动态按钮与状态未翻、本地对话状态与思考标签未翻、技能 / 专家弹窗标题与 hint 未翻、测试连接与删除确认等动态文本未翻、切换后设置页跳回顶部
+            - 实测（Android 7.0 API 24 x86_64 模拟器，540×960，TCG 无硬件加速）：v1.9.1 → v1.10.0 覆盖安装成功；中文默认、首页无语言入口；点 English 后保持设置页原滚动位置、界面立即英文、冷启动仍英文；设置页上中下 / 服务商对话框 / 对话页 / 历史空状态 / 专家与技能面板 / 模型弹层 / 模型库与详情 / 已下载空状态 / 文件页 / 浏览器起始页 / 清空确认框逐屏英文；悬浮球开启后通知与面板英文；悬浮球运行中切回简体中文后通知立即中文、面板重建中文；全程无本 App FATAL
+            - 如实说明：内置专家 / Skill 提示词正文仍是中文（模型实际收到的内容）；未在看视频任务运行中切语言；未在 ARM 真机实测；v1.8.0 / v1.9.1 已测功能本轮未逐项重跑
+            - 本安装包由 GitHub Actions 从 v1.10.0 源码包自动构建并签名（与作者发布同一签名证书，可覆盖升级）
+            - 完整源码包 `zhangshang-agent-v1.10.0-src.zip` 同时附在本 Release 下方
+            - 下载页：https://aka.doubaocdn.com/s/5MrqaBV25D · 备用 APK 直链：https://aka.doubaocdn.com/s/H1YAX5me3w · 使用说明：https://aka.doubaocdn.com/s/q8EuxxjTuK · 测试报告：https://aka.doubaocdn.com/s/BKeg2bkd3c
           files: |
-            zhangshang-agent-v1.9.1.apk
-            zhangshang-agent-v1.9.1-src.zip
+            zhangshang-agent-v1.10.0.apk
+            zhangshang-agent-v1.10.0-src.zip
           fail_on_unmatched_files: true
