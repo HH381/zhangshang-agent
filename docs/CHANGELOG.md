@@ -1,5 +1,47 @@
 # 更新日志
 
+## v1.10.0（2026-12-29）· 中英界面语言 + 10 项界面问题自查修复
+
+版本号 1.9.1 → 1.10.0（versionCode 12 → 13），同签名，可直接覆盖升级，数据保留。
+
+### 新增
+
+1. **中英界面语言**：设置页底部新增独立「语言 / Language」卡片，**仅此一处入口，首页不放**；选项为「简体中文」与「English」，默认简体中文；保存在本机 `SharedPreferences: zs_native_v1` → `app_lang`，切换立即生效，冷启动保持。
+2. **`Lang.java` 轻量翻译层**：约 300 条精确词条 + 约 60 条正则规则；`Ui.tv()` / `Ui.toast()` 自动翻译，所有原始 `setText` / `setHint` / `AlertDialog` 显式走 `Lang.t()`；`attachBaseContext` 用 `Lang.wrap()` 应用 Locale，系统确认框的 CANCEL / CLEAR 按钮也变英文。
+3. **切换后保持设置页原滚动位置**：`recreate()` 重建时由 `onSaveInstanceState` 保存并恢复当前页（`zs_page`）与设置页滚动位置（`zs_settings_scroll`）。
+4. **悬浮窗与通知联动**：`OverlayService` 新增 `ACTION_REFRESH_LANG`；语言切换时移除旧面板、按新语言重建面板并刷新通知文案，不重启前台服务。
+
+### 自查发现并修复（10 项界面问题）
+
+1. 英文模式下设置页出现「当前专家：General assistant · 6 skills enabled」——通用规则先于专用规则匹配；专用规则前移并先翻译专家名。
+2. 版本行 `v1.10.0 · 原生 Android` 未翻译——新增 `^v(.+) · 原生 Android$` 规则。
+3. 设置页「自定义补充要求」输入框 hint 为中文——`makeInput()` 改为 `Lang.t(this, hint)`。
+4. 服务商选择对话框列表为中文——逐项 `Lang.t()` 并翻译取消按钮。
+5. 悬浮窗通知 / 面板文案未随语言切换——新增 `ACTION_REFRESH_LANG`，通知与面板相关文案全部走 `Lang.t()`。
+6. 模型库按钮、下载状态、删除确认、搜索失败等动态文案为中文——包上 `Lang.t()` 并补动态规则。
+7. 本地对话状态 / 思考标签为中文——状态与标签接入 `Lang.t()` 并新增 15 条状态规则。
+8. 技能步骤 / 专家提示词弹窗标题与 Skill 编辑框 hint 为中文——标题与 hint 显式翻译。
+9. 测试连接状态、技能删除确认等动态文本为中文——补 `Lang.t()` 与规则。
+10. 切换语言后设置页跳回顶部——`onSaveInstanceState` 保存 / 恢复页面与滚动位置。
+
+开发期另出现一处内部类 `Lang.t(this, …)` 的 Context 类型编译错误，改用外层 `act` / `MainActivity.this` / `dlgCtx` 后编译通过，不进入发布包。
+
+### 验证
+
+- **Android 7.0（API 24）x86_64 模拟器，540×960、240dpi，TCG 无硬件加速**：`adb install -r` 从 v1.9.1 覆盖安装成功；`aapt2 dump badging` 为 `versionCode=13 versionName=1.10.0`，minSdk 24 / targetSdk 34，签名证书指纹与历史版本一致。
+- **中文默认**：设置页底部可见独立「语言」卡片（「界面语言」+ 说明 + 简体中文选中 + English）；首页无任何语言入口。
+- **切换与持久化**：点 English 后仍停原滚动位置、界面立即英文、冷启动仍英文；切回简体中文并冷启动后恢复中文。
+- **逐屏核对英文**：设置页上中下、服务商对话框、对话页、历史空状态、专家 / 技能面板、对话模型弹层、模型库与详情、已下载空状态、文件页、浏览器起始页、清空确认框均为英文。
+- **悬浮窗联动**：开启悬浮球后通知与面板英文；悬浮球保持开启时切回简体中文，通知立即变中文、面板重建为中文。
+- **稳定性**：多次中↔英切换、冷启动、打开各弹层与悬浮面板全程无本 App FATAL。
+- **如实说明**：内置专家 / Skill 提示词正文仍保持中文；未做「看视频任务运行中切换语言」并发实测；未在 ARM 真机实测；v1.8.0 / v1.9.1 已测的对话、思考过程、本地 GGUF、run_shell、app_control、内置浏览器 / 服务器、模型下载删除等本轮未重跑。
+
+### 包体
+
+- 安装包：`掌上Agent-v1.10.0.apk`，8,494,744 字节，SHA-256 `64fe2cbcc2b2808e072586b4c2c9e3e9a175e8477ad5eb63867dfcad60599412`，versionCode 13 / versionName 1.10.0。
+- 源码包：`掌上Agent-v1.10.0-源码.zip`，3,336,627 字节，SHA-256 `65d2b6bcd6c36f1077402b09484d5764cde0cb2d1089b8c19a6bf0056b016803`。
+- 下载页：https://aka.doubaocdn.com/s/5MrqaBV25D · 测试报告：https://aka.doubaocdn.com/s/BKeg2bkd3c · 使用说明：https://aka.doubaocdn.com/s/q8EuxxjTuK
+
 ## v1.9.1（2026-12-29）· 自动看视频全链路修复与实测（3 项修复 + 1 项诊断改进）
 
 版本号 1.9.0 → 1.9.1（versionCode 11 → 12），同签名，可直接覆盖升级，数据保留。
@@ -20,7 +62,7 @@
 - **v1.9.1 修复后**：覆盖安装 Success；点「看视频 ×3」面板立即收起，Settings 从 `Suggestions (2) / Screen lock …` 真实滚动到 `Device / Display …`，logcat `watch 1/3 → 2/3 → 3/3 → watch finished: 自动看视频完成…3 个`，鱼身出现 1/3 绿色进度环；完成后点开面板显示「已完成（共 3 个）」，停止按钮置灰。
 - **×5 + 中途停止**：运行到 1/5 时点开面板显示「正在自动看视频 1/5（当前屏幕）/ 正在看第 1/5 个视频」；保持面板打开，第二次上滑前面板自动收起，logcat `watch 2/5` 正常；4/5 时点「停止任务」→ `stopWatch requested` → `watch finished: 已停止自动看视频：完成 4/5 个`，面板「已停止（完成 4/5）」。
 - **最终包回归**：重新安装最终包（SHA-256 `36c4e272…46fe2`）后首次启动无软键盘；Settings 复位到顶部再点「看视频 ×3」，4.2 秒后已真实滚动、1/3 绿环正常、logcat `watch 1/3`；全程无本 App FATAL。
-- **环境说明**：Android 9（API 28）720×1280 老 AVD 在 TCG 下仍出现系统级 `Input event injection timed out` / `system_server` Watchdog 重启（非本 App 崩溃），完整回归改在更轻量的 Android 7.0 AVD（即 minSdk 最低版本）完成。v1.8.0 / v1.9.0 已测的对话、思考过程、本地 GGUF、run_shell、app_control、内置浏览器 / 服务器、模型下载删除、专家 / Skill 等未重跑；未在 ARM 真机实测。
+- **环境说明**：Android 9（API 28）720×1280 老 AVD 在 TCG 下仍出现系统级 `Input event injection timed out` / `system_server` Watchdog 重启（非本 App 崩溃），完整回归改在更轻量的 Android 7.0 AVD（即 minSdk 最低版本）完成。v1.8.0 / v1.9.0 已测的对话、思考过程、本地 GGUF、run_shell、app_control、内置浏览器 / 浏览器、模型下载删除、专家 / Skill 等未重跑；未在 ARM 真机实测。
 
 ### 包体
 
