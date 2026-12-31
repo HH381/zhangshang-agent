@@ -1,5 +1,35 @@
 # 更新日志
 
+## v1.11.2（2026-12-31）· AI 请求允许：小肥鱼悬浮面板与通知栏直接审批
+
+版本号 1.11.1 → 1.11.2（versionCode 15 → 16），同签名，可直接覆盖升级，数据保留。
+
+### 新增
+
+1. **新增 `ApprovalCenter.java`**：进程内统一待审批中心（`Request`、`request / clear / clearAll / decide / current / hasPending`、`setResolver`、`addListener`），所有监听器回主线程；`decide` 先置 `resolving=true` 再通知，resolver 返回 false 时清理残留请求。
+2. **小肥鱼橙色「!」角标**：`FatFishView` 新增 `waiting` 状态，鱼身右上角绘制白圈橙底白色「!」并脉冲；无障碍描述改为「AI 请求等待你的允许」。
+3. **悬浮面板审批卡**：头部下方显示浅黄橙边卡片（标题「AI 请求你的允许」、待确认 / 处理中徽标、`操作 · 目标`、文件大小 / 行变更或 shell 超时 / 工作目录 / 命令详情、提示、「拒绝 / 允许执行」按钮）；状态卡同步显示等待文案；处理中禁用按钮。
+4. **通知栏直接审批**：新增高优先级通知通道 `zs_approval`；不可划掉、`CATEGORY_REMINDER`、`PRIORITY_HIGH` 通知，带「拒绝 / 允许执行」两个 action（`ACTION_APPROVAL_ALLOW/REJECT` + `tcId`），点正文打开对话；常驻通知同步显示「AI 请求允许：操作 · 点开小肥鱼查看」。
+5. **其他 App 自动弹面板**：请求到达时若面板未展开且 `MainActivity.chatVisible=false`，自动展开面板；允许 / 拒绝 / 停止后若为自动弹出则自动收起；手动打开的面板不自动收起。
+6. **统一同步与停止清理**：对话卡 / 面板 / 通知栏任意入口决策后同步清除角标、卡片与通知；`Agent.abort()` 清空 `ApprovalCenter` 并取消 waiters；`loop` / `waitDecision` finally 清理；`Agent.detach()` 释放 resolver。设置页手机控制卡片新增审批说明。
+
+### 本轮实测发现并修复
+
+1. **「回到对话」按钮第二次点不动**：v1.11.1 新增的 `afterTouch()` 把按钮 `setClickable(false)` 后从不恢复，面板窗口复用导致后续点击被忽略；修复为延迟回调里先 `if (v != null) v.setClickable(true);` 再执行动作。实测连续两轮「Home → 点鱼 → 回到对话」成功。
+2. **英文审批面板 / 通知中文混排、标题截断、`${1}` 字面量**：补齐 16 个工具名与 13 条文件预览 / shell 详情翻译规则（`Lang.java`）；`approvalBody` 与通知详情统一经过 `Lang.t()`；英文标题改为 `AI asks for permission`；动态替换从 `${1}` 改为 `$1 / $2 / $3`（Java `Matcher` 的 `${name}` 是命名组语法）。最终包英文面板显示 `AI asks for permission / Pending / Write file · /工作区/delayed_approval.md / New file · 64 B / 4 line changes`。
+
+### 验证
+
+- **Android 7.0（API 24）x86_64 模拟器，540×960、240dpi，TCG 无硬件加速**，`adb install -r` 覆盖安装；`aapt2 dump badging` 为 `versionCode=16 versionName=1.11.2`；`apksigner verify` 通过，证书 SHA-256 与 v1.0–v1.11.1 一致。
+- **14 项实测通过**：元数据与签名；对话页待审批 + 鱼角标 + 高优先级通知（importance=4、actions=2）；桌面面板允许写入 59 B；其他 App 自动弹面板允许写入 64 B 并自动收起；面板拒绝 shell（不生成文件）；通知栏允许写入 68 B 并清除通知；连续两次审批（应用内允许 `two_a.md` + 通知栏拒绝 `two_b.md`）；等待审批时停止清理；英文 / 中文切换；最终包英文自动面板 + 通知 + Allow；`回到对话` 连点；最终包应用内允许清除；最终包中文面板拒绝；稳定性（`logcat -b crash` 无本 App 条目、无 FATAL / ANR）。
+- **如实说明**：只在 Android 7.0 API 24 x86_64 模拟器验证，未在 ARM 真机与 Android 8–15 真机回归；`POST_NOTIFICATIONS`（Android 13+）与 Android 12+ 通知 action 样式未真机验证；审批请求仅存进程内，进程被杀后消失；自动弹面板与高优先级 heads-up 约 5 秒重叠；英文对话页旧动态工具卡文案可能残留中文；Mock 只使用 `test-key-ok`，未连接真实第三方 API。
+
+### 包体
+
+- 安装包：`掌上Agent-v1.11.2.apk`，8,511,128 字节，SHA-256 `7581ce8516432f69ee001b0b183b50e054eeb95ac044b27ee57c930b46e898d4`，versionCode 16 / versionName 1.11.2。
+- 源码包：`掌上Agent-v1.11.2-源码.zip`，3,363,399 字节，SHA-256 `254e10643088ee69aaf14a46a332e5bdd24c0f44a463ef272e0db28dc7e7f5b1`。
+- 下载页：https://aka.doubaocdn.com/s/soW8z9KkNZ · 测试报告：https://aka.doubaocdn.com/s/yGmbcnkTy9 · 使用说明：https://aka.doubaocdn.com/s/KFOLw0CEuy
+
 ## v1.11.1（2026-12-31）· 其他功能全量复查与稳定性修复
 
 版本号 1.11.0 → 1.11.1（versionCode 14 → 15），同签名，可直接覆盖升级，数据保留。
