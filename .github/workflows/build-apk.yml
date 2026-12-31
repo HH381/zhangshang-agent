@@ -28,13 +28,13 @@ jobs:
           yes | "$SDKM" --licenses > /dev/null || true
           "$SDKM" "platforms;android-34" "build-tools;34.0.0" > /dev/null
 
-      - name: Download and verify v1.11.0 source package
+      - name: Download and verify v1.11.1 source package
         run: |
-          curl -fL "https://aka.doubaocdn.com/s/ZLKxKD45G7" -o src.zip
-          echo "53bea04e9f80bf4d6f58f63b853177be5a3e822f73d023d43704531dc7c60da8  src.zip" | sha256sum -c -
+          curl -fL "https://aka.doubaocdn.com/s/Dhrjbeb4E9" -o src.zip
+          echo "9d8c3f47bc77a2fafa672f20b5d7330b8e9517b81f2f6c99f2ba6c1ec55a2fca  src.zip" | sha256sum -c -
           unzip -q src.zip
           test -f zhangshang-agent/build.sh
-          mv src.zip zhangshang-agent-v1.11.0-src.zip
+          mv src.zip zhangshang-agent-v1.11.1-src.zip
 
       - name: Build APK
         run: |
@@ -42,39 +42,41 @@ jobs:
           sed -i 's|^export JAVA_HOME=.*|export JAVA_HOME="${JAVA_HOME:?}"|' build.sh
           sed -i 's|^SDK=.*|SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME}}"|' build.sh
           chmod +x build.sh
-          ./build.sh "$GITHUB_WORKSPACE/zhangshang-agent-v1.11.0.apk"
-          ls -l "$GITHUB_WORKSPACE/zhangshang-agent-v1.11.0.apk"
+          ./build.sh "$GITHUB_WORKSPACE/zhangshang-agent-v1.11.1.apk"
+          ls -l "$GITHUB_WORKSPACE/zhangshang-agent-v1.11.1.apk"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: zhangshang-agent-v1.11.0-apk
-          path: zhangshang-agent-v1.11.0.apk
+          name: zhangshang-agent-v1.11.1-apk
+          path: zhangshang-agent-v1.11.1.apk
           if-no-files-found: error
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.11.0
-          name: 掌上Agent v1.11.0 · 查询可用模型并选择
+          tag_name: v1.11.1
+          name: 掌上Agent v1.11.1 · 其他功能全量复查与稳定性修复
           body: |
-            ## 掌上Agent v1.11.0（Android）
+            ## 掌上Agent v1.11.1（Android）
 
-            纯原生安卓 AI 智能体。v1.11.0 在设置页新增「查询可用模型」：填好 API 地址（Base URL）与 API Key，一键从服务商 `/models` 接口拉取可用模型，在原生底部弹层里搜索、查看当前模型并点击选用。
+            纯原生安卓 AI 智能体。v1.11.1 专门复查「查询可用模型并选择」以外的功能，修复 12 组真实问题并重新实测。
 
-            - **下载即装**：下载下方 `zhangshang-agent-v1.11.0.apk`，Android 7.0+ 直接安装
-            - 版本 `1.11.0`（versionCode 14）· 包名 `com.zhangshang.agent` · arm64-v8a / x86_64 · 与 v1.0–v1.10.0 同签名，可覆盖升级、数据保留
-            - 设置页模型名称下方新增「查询可用模型」按钮与说明；未填 Base URL / Key 会分别提示；查询中按钮显示「查询中…」并禁用
-            - 新增 `NetClient.fetchModels()`：`GET {Base URL}/models`、Bearer 鉴权；自动去尾斜杠、识别 `/chat/completions` 后缀并还原；只填域名时 `/models` 404 自动回退 `/v1/models`
-            - 响应兼容 `{data:[...]}`、`{models:[...]}`、`{result:...}`、裸数组、字符串数组与多种字段名；同 ID 自动去重补齐信息，按 ID 不区分大小写排序
-            - 新增原生底部弹层 `ModelPickerSheet.java`：搜索框实时过滤模型 ID / 显示名 / 归属；当前模型描边加粗显示「使用中」；无匹配显示「没有匹配的模型」；点击即填入模型名称、保存并用于主页对话（冷启动保持）
-            - 错误处理：401 Key 无效、403 无权限、404 地址不对、429 频率 / 额度、5xx 服务不可用、空列表、非 JSON、网络连接失败都有明确提示，按钮不会卡住；中英双语同步翻译（约 25 条新词条与规则）
-            - 实测（Android 7.0 API 24 x86_64 模拟器，540×960、240dpi，TCG 无硬件加速，18 项通过）：正常查询 10 条去重为 9 条、搜索 `deepseek`、空状态、当前模型高亮、点选 `deepseek-r2` 落盘与冷启动保持、对话请求 `model=deepseek-r2`、`/v1/models` 回退、`/chat/completions/` 规范化、401 / 空列表 / 404 / Connection refused、必填校验、中英弹层与状态全部验证；全程无本 App FATAL / ANR
-            - 如实说明：未连接真实第三方服务商线上接口实测（使用本地 Mock 覆盖标准与变体返回、鉴权与错误码）；未在 ARM 真机实测；v1.8.0–v1.10.0 已测功能本轮未逐项重跑
-            - 本安装包由 GitHub Actions 从 v1.11.0 源码包自动构建并签名（与作者发布同一签名证书，可覆盖升级）
-            - 完整源码包 `zhangshang-agent-v1.11.0-src.zip` 同时附在本 Release 下方
-            - 下载页：https://aka.doubaocdn.com/s/WwVy8K8GON · 备用 APK 直链：https://aka.doubaocdn.com/s/IMhTjo68Hw · 使用说明：https://aka.doubaocdn.com/s/3biZzV7nlF · 测试报告：https://aka.doubaocdn.com/s/THtQwhJU6V
+            - **下载即装**：下载下方 `zhangshang-agent-v1.11.1.apk`，Android 7.0+ 直接安装
+            - 版本 `1.11.1`（versionCode 15）· 包名 `com.zhangshang.agent` · arm64-v8a / x86_64 · 与 v1.0–v1.11.0 同签名，可覆盖升级、数据保留
+            - **Shell stdin 修复**：`ShellBridge.run()` 启动 `/system/bin/sh -c` 后立刻关闭子进程 stdin，`cat` 等命令不再卡到超时；实测 `cat; echo AFTER_EOF` 265 毫秒结束、退出码 0、`timed_out=false`
+            - **空回复不再误判成功**：「测试连接」新增 `Agent.hasReplyPayload()` 检查 `message.content` / `reasoning_content` / `tool_calls`；HTTP 200 空流提示「模型返回了空响应（HTTP 200 但没有任何内容）…」，中英文都有
+            - **删除模型不误删同名文件**：`deleteDlFiles()` 只删记录自己的 `savedName`；旧版 `savedName=""` 才用 `title` / 文件名兜底，且兜底名被其他记录占用时跳过；实测新格式与旧格式两种场景删 B 后 `Tiny.gguf` 与记录 A 仍在
+            - **模型库下载加固**：重名保存继续追加 `2_`、`3_`；`startDownload()` 拦截同 key 重复启动；`DlTask.deleted` 防止下载中删除后线程回写记录或残留 `.part`
+            - **底部弹层确认框可见**：技能「查看步骤 / 专家提示词 / 删除自定义 Skill」与历史对话「删除」确认框改用弹层自己的 Context，显示在弹层上方并可正常确认
+            - **API Key 显示/隐藏与切语言**：修复 `VISIBLE_PASSWORD` 判断（掩码 → 明文 → 掩码）；切语言前先收集保存设置并拦截运行中切换（提示“正在处理中，请稍候再切换语言”），未保存的模型名不再丢
+            - **其他清理**：`MainActivity.onDestroy()` 中止在线 Agent；`FsBridge` 失败时丢弃备份元数据、移动撤销不再吞删除异常；`BrowserPage` 下载成功后 `disconnect()`；悬浮窗移除窗口的按钮延迟到触摸事件结束执行
+            - **实测（Android 7.0 API 24 x86_64 模拟器，540×960、240dpi，TCG 无硬件加速，14 项通过）**：元数据/签名、API Key 显示切换、未保存输入切语言、空响应测试连接、`stdin_test` 命令、技能步骤、自定义技能删除、历史对话删除、同名模型删除（新/旧格式）、任务运行中切语言拦截、内置服务器 + 预览 + 浏览器打开、悬浮球显示/关闭、稳定性与落盘；全程无本 App FATAL / ANR
+            - 如实说明：FsBridge 失败清理、下载竞态、浏览器下载断开、onDestroy 中止 Agent 为代码核对 + 编译验证，未做 UI 故障注入；未连接真实第三方 API；未在 ARM 真机实测；v1.11.0 模型查询 18 项未全部重跑（仅回归保存/持久化/对话）
+            - 本安装包由 GitHub Actions 从 v1.11.1 源码包自动构建并签名（与作者发布同一签名证书，可覆盖升级）
+            - 完整源码包 `zhangshang-agent-v1.11.1-src.zip` 同时附在本 Release 下方
+            - 下载页：https://aka.doubaocdn.com/s/vZeQnGzezT · 备用 APK 直链：https://aka.doubaocdn.com/s/tG1FHg4JG8 · 使用说明：https://aka.doubaocdn.com/s/BzMv2UsScS · 测试报告：https://aka.doubaocdn.com/s/NePn8JdEEO
           files: |
-            zhangshang-agent-v1.11.0.apk
-            zhangshang-agent-v1.11.0-src.zip
+            zhangshang-agent-v1.11.1.apk
+            zhangshang-agent-v1.11.1-src.zip
           fail_on_unmatched_files: true
