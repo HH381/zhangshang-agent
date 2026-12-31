@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# 一键下载并解压「掌上Agent v1.10.0」完整源码包
+# 一键下载并解压「掌上Agent v1.11.0」完整源码包
 # 源码包内含：全部 Java / 资源 / jni / jniLibs 本地推理库（llama.cpp b6000）/ 签名密钥 / mock_llm.py
 set -e
 
-ZIP="zhangshang-agent-v1.10.0-src.zip"
-URL="https://aka.doubaocdn.com/s/VhUElxUECD"
-SHA256="65d2b6bcd6c36f1077402b09484d5764cde0cb2d1089b8c19a6bf0056b016803"
+ZIP="zhangshang-agent-v1.11.0-src.zip"
+URL="https://aka.doubaocdn.com/s/ZLKxKD45G7"
+SHA256="53bea04e9f80bf4d6f58f63b853177be5a3e822f73d023d43704531dc7c60da8"
 
 if [ ! -f "$ZIP" ]; then
   echo "正在下载源码包…"

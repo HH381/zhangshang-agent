@@ -1,4 +1,4 @@
-# Zhangshang Agent v1.10.0
+# Zhangshang Agent v1.11.0
 
 **English** | [中文](README.md)
 
@@ -6,39 +6,39 @@
 
 Talk to it like Doubao / WorkBuddy, and it can read and write files you authorize on your phone, generate Word documents and web pages; with the **little fat fish / big fat fish** floating helper at the screen edge plus the accessibility service, one sentence like "open Douyin and watch 5 videos" gets it done. **Every change goes through your approval first.**
 
-## What's new in v1.10.0 (current)
+## What's new in v1.11.0 (current)
 
-Version `1.10.0` (versionCode 13), same signing key as v1.0–v1.9.1, in-place upgrade with data kept.
+Version `1.11.0` (versionCode 14), same signing key as v1.0–v1.10.0, in-place upgrade with data kept.
 
-- **Chinese / English in-app UI**: a separate "Language / 语言" card is at the bottom of Settings (**the only entry — not on the home screen**), offering 简体中文 and English. Simplified Chinese is the default; switching applies immediately and is saved on-device (`SharedPreferences: zs_native_v1` → `app_lang`), surviving cold starts.
-- **`Lang.java` lightweight translation layer**: about 300 exact entries + about 60 regex rules; `Ui.tv()` / `Ui.toast()` translate automatically, and every raw `setText` / `setHint` / `AlertDialog` goes through `Lang.t()`. `attachBaseContext` applies the Locale via `Lang.wrap()` (system dialog buttons such as CANCEL / CLEAR turn English too).
-- **Stays in place after switching**: `recreate()` restores the current tab and the Settings scroll position through `onSaveInstanceState`, so you remain where you were in Settings.
-- **Overlay & notification follow the language**: `OverlayService` adds `ACTION_REFRESH_LANG`; switching language removes the old panel, rebuilds it in the new language and refreshes the notification text without restarting the service.
-- **10 UI issues found and fixed in this round**: expert suffix only half-translated; `v1.10.0 · 原生 Android` suffix; custom-requirement hint; provider list; overlay notification / panel not refreshing; dynamic Model Hub buttons, download status, delete confirmation and search failure; local chat status and thinking labels; Skill steps / expert prompt dialog titles and Skill hint; connection-test status and Skill delete confirmation; Settings jumping back to top after switching.
-- **Verified on Android 7.0 (API 24) x86_64 emulator (540×960, TCG without hardware acceleration)**: v1.9.1 → v1.10.0 in-place install succeeded; Chinese default with no language entry on the home screen; tapping English kept the Settings scroll position, switched the UI immediately and stayed English after cold start; Settings top / middle / bottom, provider dialog, chat page, empty history, experts / skills panels, model sheet, Model Hub and detail, downloaded empty state, Files, Browser start page and clear-history dialog all checked in English; with the fish overlay running, notification and panel were English; switching back to 简体中文 while the overlay stayed on instantly changed the notification to Chinese and rebuilt the panel in Chinese; no app FATAL.
-- **Honest notes**: built-in expert / Skill prompt bodies (what the model actually receives) stay in Chinese — only the UI and titles are translated; switching language while a watch-videos task is running was not tested; not tested on ARM devices; features verified in v1.8.0 / v1.9.1 (chat, thinking process, local GGUF, run_shell, app_control, built-in browser / server, model download / delete) were not re-run one by one in this round.
+- **Fetch available models**: a new **"Fetch available models"** button appears below Model name in Settings → Model service. After entering the Base URL and API Key, it calls the provider's `/models` endpoint and lists usable models.
+- **Native bottom sheet `ModelPickerSheet.java`**: title + model-count subtitle + live search box + white-card list. Each row shows model ID and display name · owner; the current model is outlined and marked "In use"; no match shows "No matching models"; tapping a row fills Model name, saves it, and uses it for home chat (survives cold starts).
+- **`NetClient.fetchModels()`**: `GET {Base URL}/models` with `Authorization: Bearer {API Key}`; trims trailing slashes, recognizes and unwraps a `/chat/completions` suffix; when only a bare host is given and `/models` returns 404, retries `/v1/models`. Parses `{data:[...]}`, `{models:[...]}`, `{result:...}`, bare arrays and string arrays with several field names; deduplicates by ID, fills missing display info, and sorts case-insensitively by ID.
+- **Clear errors**: 401 invalid key, 403 forbidden, 404 wrong URL, 429 rate / quota, 5xx unavailable; empty list, non-JSON and connection failures all show clear messages. The button shows "Fetching…" and is disabled while busy, then re-enables; it never gets stuck.
+- **English UI completed**: about 25 new dictionary entries and regex rules cover the button, hint, sheet, empty state, status messages and 401 / 404 / empty-list / parse-failure errors. The v1.10.0 language entry stays at the bottom of Settings (not on the home screen).
+- **Verified on Android 7.0 (API 24) x86_64 emulator (540×960, 240dpi, TCG without hardware acceleration, 18 checks passed)**: 10 mock models deduplicated to 9, searching `deepseek`, empty state, current-model highlight, selecting `deepseek-r2` and persisting across cold start, chat request `model=deepseek-r2`, bare-host `/v1/models` fallback, `/chat/completions/` normalization, 401 / empty list / 404 / connection refused, required-field validation, and Chinese / English sheets and status all passed; no app FATAL / ANR.
+- **Honest notes**: no live third-party provider API was tested (local mock covers standard / variant responses, Bearer auth and error codes); not tested on ARM devices; features verified in v1.8.0–v1.10.0 (chat, thinking process, local GGUF, run_shell, app_control, built-in browser / server, model download / delete, accessibility and auto watch-videos) were not re-run one by one in this round.
 
 ## Download & install
 
 | File | Notes |
 | --- | --- |
-| ⬇️ **[GitHub Releases (recommended)](../../releases/latest)** | v1.10.0 APK and full source package built in the cloud by GitHub Actions |
-| ⬇️ **[Zhangshang-Agent-v1.10.0.apk](https://aka.doubaocdn.com/s/H1YAX5me3w)** | Installer (8,494,744 bytes ≈ 8.1 MB), Android 7.0+, install directly (backup CDN link) |
-| [Zhangshang-Agent-v1.10.0-source.zip](https://aka.doubaocdn.com/s/VhUElxUECD) | Full source + b6000 native inference library + resources + signing key + mocks (3,336,627 bytes ≈ 3.2 MB) |
-| [Download page (HTML, Chinese)](https://aka.doubaocdn.com/s/5MrqaBV25D) | Screenshots + changelog page; the QR code points here |
-| [User manual (Chinese) · README-掌上Agent.md](https://aka.doubaocdn.com/s/q8EuxxjTuK) | Every feature, screen and configuration detail |
-| [Test report (Chinese) · 掌上Agent-v1.10.0-测试报告.md](https://aka.doubaocdn.com/s/BKeg2bkd3c) | Android 7.0 records, 10 self-found fixes and what was not re-run |
+| ⬇️ **[GitHub Releases (recommended)](../../releases/latest)** | v1.11.0 APK and full source package built in the cloud by GitHub Actions |
+| ⬇️ **[Zhangshang-Agent-v1.11.0.apk](https://aka.doubaocdn.com/s/IMhTjo68Hw)** | Installer (8,502,936 bytes ≈ 8.1 MB), Android 7.0+, install directly (backup CDN link) |
+| [Zhangshang-Agent-v1.11.0-source.zip](https://aka.doubaocdn.com/s/ZLKxKD45G7) | Full source + b6000 native inference library + resources + signing key + mocks (3,344,417 bytes ≈ 3.2 MB) |
+| [Download page (HTML, Chinese)](https://aka.doubaocdn.com/s/WwVy8K8GON) | Screenshots + changelog page; the QR code points here |
+| [User manual (Chinese) · README-掌上Agent.md](https://aka.doubaocdn.com/s/3biZzV7nlF) | Every feature, screen and configuration detail |
+| [Test report (Chinese) · 掌上Agent-v1.11.0-测试报告.md](https://aka.doubaocdn.com/s/THtQwhJU6V) | Android 7.0 records, 16 edge-case checks and what was not re-run |
 
-- Version `1.10.0` (versionCode 13) · Package `com.zhangshang.agent` · minSdk 24 / targetSdk 34 · arm64-v8a / x86_64
-- Direct-link APK: 8,494,744 bytes · SHA-256 `64fe2cbcc2b2808e072586b4c2c9e3e9a175e8477ad5eb63867dfcad60599412`
-- Source zip size: 3,336,627 bytes · SHA-256 `65d2b6bcd6c36f1077402b09484d5764cde0cb2d1089b8c19a6bf0056b016803`
-- The GitHub Actions Release APK is built from the same v1.10.0 source package with the same signing certificate; ZIP timestamps may differ, so compare SHA-256 with the file you actually downloaded.
-- Same signing key as v1.0–v1.9.1, so it upgrades in place and keeps your data. Download links are CDN direct links; open an Issue if one expires.
+- Version `1.11.0` (versionCode 14) · Package `com.zhangshang.agent` · minSdk 24 / targetSdk 34 · arm64-v8a / x86_64
+- Direct-link APK: 8,502,936 bytes · SHA-256 `4bb534ebbe1daf4c39437afbf89939d448af9864fe72362bf0ee9173707d78b0`
+- Source zip size: 3,344,417 bytes · SHA-256 `53bea04e9f80bf4d6f58f63b853177be5a3e822f73d023d43704531dc7c60da8`
+- The GitHub Actions Release APK is built from the same v1.11.0 source package with the same signing certificate; ZIP timestamps may differ, so compare SHA-256 with the file you actually downloaded.
+- Same signing key as v1.0–v1.10.0, so it upgrades in place and keeps your data. Download links are CDN direct links; open an Issue if one expires.
 
 ### Install steps
 
-1. Download `掌上Agent-v1.10.0.apk`, tap it from the notification bar or a file manager; allow "Install unknown apps" if prompted.
-2. Open the app → "Settings" → "Model service": pick a provider (DeepSeek / Qwen / Kimi / SiliconFlow / Zhipu GLM / Qiniu AI / OpenAI / Custom), fill in your API Key and model name, tap "Test connection" → "Save".
+1. Download `掌上Agent-v1.11.0.apk`, tap it from the notification bar or a file manager; allow "Install unknown apps" if prompted.
+2. Open the app → "Settings" → "Model service": pick a provider (DeepSeek / Qwen / Kimi / SiliconFlow / Zhipu GLM / Qiniu AI / OpenAI / Custom), fill in the API URL and API Key → tap **"Fetch available models"** → search and pick a model → tap "Save settings". You can also type a model name manually, or download a local GGUF model on the Models tab.
 3. To chat offline on the home screen: download a GGUF chat model on the "Models" tab, go back to the Chat tab and pick it via the "Model" pill.
 4. Want English UI? Scroll to the bottom of Settings → "Language" → tap `English`; it applies immediately and keeps your scroll position.
 
@@ -51,6 +51,7 @@ Version `1.10.0` (versionCode 13), same signing key as v1.0–v1.9.1, in-place u
 
 ## Main features
 
+- **Fetch and pick models (v1.11.0)**: pulls the list from the provider's `/models` endpoint, native bottom sheet with live search, current model marked "In use", tap to use and save; tolerant Base URL handling and clear error messages.
 - **Chinese / English UI (v1.10.0)**: switch in Settings → Language; covers bottom bar and top bar, welcome page, mode pills, experts panel, skills panel, chat model sheet, every Settings card, provider list, clear-history dialog, empty history, Files page, Browser start page, Model Hub (62 model descriptions and quantization info), local chat status, fish overlay panel and foreground notification.
 - **Little / big fat fish floating helper**: `FatFishView.java` draws everything from scratch with native Canvas on a 60dp white circle; the restrained light panel follows DSH Go, with style switch, drag-snap, green watch-videos progress ring and close actions; the panel and notification follow language changes immediately.
 - **Phone control + survives swiping away**: foreground service (START_STICKY + `stopWithTask=false` + `onTaskRemoved` fallback) with the accessibility service in the same process; approved commands open apps, read the screen, tap, swipe, back, home and auto-swipe videos.
@@ -67,7 +68,7 @@ Version `1.10.0` (versionCode 13), same signing key as v1.0–v1.9.1, in-place u
 ## What's in this repository
 
 - `README.md` (Chinese) / `README.en.md` (English): intro + downloads
-- `.github/workflows/build-apk.yml`: downloads and verifies the v1.10.0 source package → builds the APK → publishes a GitHub Release
+- `.github/workflows/build-apk.yml`: downloads and verifies the v1.11.0 source package → builds the APK → publishes a GitHub Release
 - `docs/CHANGELOG.md`: version history
 - `scripts/get_source.sh`: one command to download, verify and unzip the full source package
 - `.gitignore`: build output ignore rules
@@ -83,15 +84,16 @@ Requires JDK 17, Android SDK (android-34, build-tools 34.0.0), `curl` / `unzip`;
 bash scripts/get_source.sh
 # 2. Edit JAVA_HOME, SDK paths and signing keystore path/password at the top of build.sh
 cd zhangshang-agent
-./build.sh            # outputs ../掌上Agent-v1.10.0.apk
+./build.sh            # outputs ../掌上Agent-v1.11.0.apk
 ```
 
 - Native inference libraries and launcher icons ship inside the source package; no NDK needed for Java / resource changes. Rebuilding llama.cpp: `jni/build_native.sh` (NDK r26d + llama.cpp b6000 source).
-- Local mock: `python3 test/mock_llm.py 8765` or `python3 test/mock_llm_v18.py 8765`; set the API base to `http://10.0.2.2:8765/v1` in app settings.
+- Local mock: `python3 test/mock_llm.py 8765` or `python3 test/mock_llm_v18.py 8765` (v1.11.0 mock adds `/v1/models` with Bearer `test-key-ok`, `/v1empty/models`, `/v404/models`, `/vbad/models`); set the API base to `http://10.0.2.2:8765/v1` in app settings.
 - The signing key is only for same-author in-place upgrades. Use your own keystore if you redistribute or publish; never publish your signing key.
 
 ## Known limitations
 
+- Fetching models depends on the provider offering an OpenAI-compatible `GET /models` endpoint; a few providers with private protocols or extra signing may return 401 / 404 — you can still type the model name manually.
 - Online chat needs your own function-calling-capable model API Key; token stats depend on `usage` returned by the server.
 - The UI supports Chinese / English, but built-in expert / Skill prompt bodies stay in Chinese (the actual content sent to the model); the reply language is decided by the model.
 - Home-screen local models do plain-text chat only and do not call file / phone-control tools; CPU-only, GGUF text models (llama.cpp b6000, Qwen3 / Gemma 3 supported), 2048 context, max 768 tokens per turn, last 10 history entries; slow under the TCG emulator.
@@ -99,9 +101,9 @@ cd zhangshang-agent
 - The built-in server is plain HTTP with no authentication and listens on 127.0.0.1 by default; LAN mode lets any device on the same Wi-Fi read workspace files — turn it off when done.
 - The built-in browser relies on Android System WebView; single window http(s), no tabs / incognito / ad-block, no `blob:` / `data:` downloads; downloads live in app-private `browser_downloads/`.
 - Auto watch-videos only swipes at a fixed interval (panel ×3 / ×5 swipes every 6 s on the current screen), does not understand video content, switch apps or call the model; the target app must be in the foreground with the screen on.
-- Overlay and accessibility must be enabled manually; OEM ROMs may impose extra background limits — not tested on OEM devices in v1.10.0.
+- Overlay and accessibility must be enabled manually; OEM ROMs may impose extra background limits — not tested on OEM devices in v1.11.0.
 - `phone_screen` sends visible text to your configured online model API; don't use it on password, payment or verification-code screens.
-- More details: [user manual](https://aka.doubaocdn.com/s/q8EuxxjTuK) (Chinese); test records: [v1.10.0 test report](https://aka.doubaocdn.com/s/BKeg2bkd3c) (Chinese).
+- More details: [user manual](https://aka.doubaocdn.com/s/3biZzV7nlF) (Chinese); test records: [v1.11.0 test report](https://aka.doubaocdn.com/s/THtQwhJU6V) (Chinese).
 
 ## Privacy
 
