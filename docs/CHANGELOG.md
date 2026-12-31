@@ -31,7 +31,7 @@
 
 ### 包体
 
-- 安装包：`掌上Agent-v1.11.0.apk`，8,502,936 字节，SHA-256 `4bb534ebbe1daf4c39437afbf89939d448af9864fe72362bf0ee9173707d78b0`，versionCode 14 / versionName 11.11.0。
+- 安装包：`掌上Agent-v1.11.0.apk`，8,502,936 字节，SHA-256 `4bb534ebbe1daf4c39437afbf89939d448af9864fe72362bf0ee9173707d78b0`，versionCode 14 / versionName 1.11.0。
 - 源码包：`掌上Agent-v1.11.0-源码.zip`，3,344,417 字节，SHA-256 `53bea04e9f80bf4d6f58f63b853177be5a3e822f73d023d43704531dc7c60da8`。
 - 下载页：https://aka.doubaocdn.com/s/WwVy8K8GON · 测试报告：https://aka.doubaocdn.com/s/THtQwhJU6V · 使用说明：https://aka.doubaocdn.com/s/3biZzV7nlF
 
