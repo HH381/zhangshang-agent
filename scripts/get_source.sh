@@ -13,6 +13,8 @@ if [ ! -f "$ZIP" ]; then
 fi
 
 echo "$SHA256  $ZIP" | sha256sum -c -
-unzip -q -o "$ZIP"
+rm -rf zhangshang-agent
+mkdir -p zhangshang-agent
+unzip -q -o "$ZIP" -d zhangshang-agent
 test -f zhangshang-agent/build.sh
 echo "完成：已解压到 ./zhangshang-agent/（修改 build.sh 顶部的 JAVA_HOME / SDK 路径后运行 ./build.sh）"

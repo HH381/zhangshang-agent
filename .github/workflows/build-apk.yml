@@ -32,7 +32,8 @@ jobs:
         run: |
           curl -fL "https://aka.doubaocdn.com/s/JiGugJ5Z3M" -o src.zip
           echo "3427b9cb4bfb9d38e6436f2a873bdaabc655cbb878a3171caebb32c3347a8037  src.zip" | sha256sum -c -
-          unzip -q src.zip
+          mkdir -p zhangshang-agent
+          unzip -q src.zip -d zhangshang-agent
           test -f zhangshang-agent/build.sh
           mv src.zip zhangshang-agent-v1.13.0-src.zip
 
