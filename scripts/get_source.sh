@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 一键下载并解压「掌上Agent v1.13.1」完整源码包
+# 一键下载并解压「掌上Agent v1.13.1」完整源码包（2027-01-01）
 # 源码包内含：全部 Java / 资源 / jni / jniLibs 本地推理库（llama.cpp b6000）/ 签名密钥 / mock
 set -e
 
