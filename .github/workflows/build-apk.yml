@@ -28,13 +28,13 @@ jobs:
           yes | "$SDKM" --licenses > /dev/null || true
           "$SDKM" "platforms;android-34" "build-tools;34.0.0" > /dev/null
 
-      - name: Download and verify v1.12.0 source package
+      - name: Download and verify v1.13.0 source package
         run: |
-          curl -fL "https://aka.doubaocdn.com/s/muJwwRvul7" -o src.zip
-          echo "a87658c43f2b8ce4c97839bf97b6f0dc4f8476ea979364378d4febd936255868  src.zip" | sha256sum -c -
+          curl -fL "https://aka.doubaocdn.com/s/JiGugJ5Z3M" -o src.zip
+          echo "3427b9cb4bfb9d38e6436f2a873bdaabc655cbb878a3171caebb32c3347a8037  src.zip" | sha256sum -c -
           unzip -q src.zip
           test -f zhangshang-agent/build.sh
-          mv src.zip zhangshang-agent-v1.12.0-src.zip
+          mv src.zip zhangshang-agent-v1.13.0-src.zip
 
       - name: Build APK
         run: |
@@ -42,38 +42,40 @@ jobs:
           sed -i 's|^export JAVA_HOME=.*|export JAVA_HOME="${JAVA_HOME:?}"|' build.sh
           sed -i 's|^SDK=.*|SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME}}"|' build.sh
           chmod +x build.sh
-          ./build.sh "$GITHUB_WORKSPACE/zhangshang-agent-v1.12.0.apk"
-          ls -l "$GITHUB_WORKSPACE/zhangshang-agent-v1.12.0.apk"
+          ./build.sh "$GITHUB_WORKSPACE/zhangshang-agent-v1.13.0.apk"
+          ls -l "$GITHUB_WORKSPACE/zhangshang-agent-v1.13.0.apk"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: zhangshang-agent-v1.12.0-apk
-          path: zhangshang-agent-v1.12.0.apk
+          name: zhangshang-agent-v1.13.0-apk
+          path: zhangshang-agent-v1.13.0.apk
           if-no-files-found: error
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.12.0
-          name: 掌上Agent v1.12.0 · 控制中心：状态自检 · 快照回滚 · 预设与规则
+          tag_name: v1.13.0
+          name: 掌上Agent v1.13.0 · 官方 API 预设：豆包 · 火山方舟 / 腾讯云 Token Plan（WorkBuddy 同源）
           body: |
-            ## 掌上Agent v1.12.0（Android）
+            ## 掌上Agent v1.13.0（Android）
 
-            纯原生安卓 AI 智能体。v1.12.0 借鉴 dsh-purge 的工程化设计（不接入其绕过安全限制的「破甲 / 去宿主指纹」部分），在设置页新增**控制中心**：状态自检 · 快照回滚 · 预设与规则。
+            纯原生安卓 AI 智能体。v1.13.0 在「设置 → 模型服务 → 服务商」新增两个合规的**官方 API 预设**：**豆包 · 火山方舟**与**腾讯云 Token Plan（WorkBuddy 同源）**，填自己的官方 API Key 即可在对话、深度思考与工具调用中使用同款模型。**这是官方 API 接入，不是登录个人豆包 / WorkBuddy 账号。**
 
-            - **下载即装**：下载下方 `zhangshang-agent-v1.12.0.apk`，Android 7.0+ 直接安装
-            - 版本 `1.12.0`（versionCode 17）· 包名 `com.zhangshang.agent` · arm64-v8a / x86_64 · 与 v1.0–v1.11.2 同签名，可覆盖升级、数据保留
-            - **状态自检（8 层）**：工作区实际写探针、在线模型 / API Key、本地模型引擎、内置服务器、小肥鱼悬浮窗、无障碍、通知、最近快照；总览 + 一键复制脱敏诊断（绝不含 API Key），中英文均本地化
-            - **快照回滚**：手动完整快照 = 配置 + 工作区（上限 25 MB / 600 文件 / 深度 32）；保存设置、切换专家 / 技能、保存 / 删除预设、保存规则、应用预设、恢复前自动建快照；一键恢复并先存「恢复前自动快照」，支持删除；最多 20 份、最近动作 40 条
-            - **预设与规则**：5 个内置预设（日常助手 / 编程开发 / 文档办公 / 学习辅导 / 手机自动化）；可把当前专家 / 技能 / 规则 / 思考模式 / 步数存为自定义预设并一键切换；规则保存在本机并注入系统提示词
-            - **实测发现并修复**：① 20 份上限下恢复最旧快照被自动快照挤出上限并删掉 → `protectId` 保护目标，凑满 20 份实测恢复成功；② 预设前快照徽标「手动」→ 自动；③ 英文 `1 items` 与嵌套事件混排 → 单数规则 + 递归 `Lang.tEvent()`；④ 打开控制中心先保存设置、清 `fbEntries`；⑤ 异步快照按钮加 `WORKING` 防连点；⑥ 英文对话底栏 / 思考标题中英混排 → `took 1.6s`、`Deep thinking done · took 993 ms (tap to expand)`
-            - **实测（Android 7.0 API 24 x86_64 模拟器，540×960、240dpi，TCG 无硬件加速，11 项通过）**：覆盖安装 / 元数据 / 签名、控制中心入口与 8 层自检、完整快照创建与工作区恢复、20 份上限恢复最旧边界、快照删除 UI、应用「编程开发」预设与恢复、规则保存与自定义预设保存 / 删除、英文 / 中文控制中心、Mock 在线模型拉取（9 个）与 `deepseek-r2` 对话回归、中英切换、稳定性（无本 App FATAL / ANR）
-            - 如实说明：只在 Android 7.0 API 24 x86_64 模拟器验证，未在 ARM 真机与 Android 8–15 回归；在线模型只用本地 Mock 与 `test-key-ok`，未连接真实第三方 API；本轮未重新下载本地 GGUF 模型或重跑本地推理；快照在 App 私有目录，卸载会清除、不做云同步；英文旧动态文案可能仍回退中文
-            - 本安装包由 GitHub Actions 从 v1.12.0 源码包自动构建并签名（与作者发布同一签名证书，可覆盖升级）
-            - 完整源码包 `zhangshang-agent-v1.12.0-src.zip` 同时附在本 Release 下方
-            - 下载页：https://aka.doubaocdn.com/s/o3sPO4QEGK · 备用 APK 直链：https://aka.doubaocdn.com/s/lsstAuUgHt · 使用说明：https://aka.doubaocdn.com/s/VtpqcrTduV · 测试报告：https://aka.doubaocdn.com/s/BD5Qy6J4Ln
+            - **下载即装**：下载下方 `zhangshang-agent-v1.13.0.apk`，Android 7.0+ 直接安装
+            - 版本 `1.13.0`（versionCode 18）· 包名 `com.zhangshang.agent` · arm64-v8a / x86_64 · 与 v1.0–v1.12.0 同签名，可覆盖升级、数据保留
+            - **豆包 · 火山方舟**：`https://ark.cn-beijing.volces.com/api/v3`，候选 `doubao-seed-2-2-turbo-261215` / `doubao-seed-2-1-pro-260915` / `doubao-seed-2-1-lite-260915` / `doubao-seed-evolving`；控制台入口 `https://ark.volcengine.com/region:cn-beijing/apikey`
+            - **腾讯云 Token Plan（WorkBuddy 同源）**：`https://tokenhub.tencentmaas.com/plan/v3`，候选 `hy4` / `hy4-flash` / `minimax-m4` / `glm-5.4` / `kimi-k3.1-pro` / `deepseek/deepseek-flash`；控制台入口 `https://console.cloud.tencent.com/tokenhub/apikey`
+            - **预设卡片**：明确标注「官方 API 接入（不是账号登录）」+「去官网控制台获取 API Key →」链接（内置浏览器打开）；支持查询可用模型、测试连接、点选 chips 或手填模型 ID
+            - **深度思考参数适配**：两家使用 `thinking.type`（自动不发送 / 开启 `enabled` / 关闭 `disabled`），不再发送 `enable_thinking`；GLM-5.4、Kimi K3、MiniMax M4 等始终思考模型三档均不发送 `thinking`，避免 400
+            - **思考链回传**：火山方舟 `encrypted_content` 支持流式分片捕获、合并、本地持久化，并在工具调用多轮、历史轮与强杀重启后与 `reasoning_content` 一起原样回传；Token Plan 混元 Hy4 / Hy3 回传 `reasoning_content`，GLM / Kimi / MiniMax / DeepSeek 按官方要求不回写；两家加入 `stream_options.include_usage` 白名单
+            - **本轮发现并修复**：① 模型选择弹层自动弹键盘 / 选完残留 → 打开隐藏 + 选完 / 关闭收起；② 切换服务商未清空旧 Key → 自动清空并提示；③ 始终思考模型「开启」档可能收到不支持的 `thinking` 字段 → 三档跳过；④ 英文界面服务商名仍是中文 → 统一本地化
+            - **实测（Android 7.0 API 24 x86_64 模拟器，540×960、240dpi，15 项通过）**：覆盖安装 / 元数据 / 签名、两个预设中英文、控制台链接、切服务商清 Key、豆包 mock 拉取 4 模型 / 思考三档 / 工具回传 `encrypted_content`（分片合并）/ 跨轮与强杀重启持久化、Token Plan mock 拉取 6 模型 / `hy4` 思考三档 / 工具与历史回传、GLM-5.4 与 MiniMax-M4 始终思考保护、401 提示、DeepSeek 旧 mock 回归、控制中心自检、稳定性（无本 App FATAL / ANR）
+            - 如实说明：官方接口实测使用本地 mock 与 `test-key-ok`，未使用真实付费官方 Key；已从宿主机确认两个官方 `/models` 端点无 Key 返回 401（路由存在），参数与模型 ID 按官方文档核对；模拟器沙箱代理导致内置浏览器访问任意外网 HTTPS（含百度）均报 SSL 证书错误，属环境原因；未重新下载本地 GGUF 模型或重跑本地推理
+            - 本安装包由 GitHub Actions 从 v1.13.0 源码包自动构建并签名（与作者发布同一签名证书，可覆盖升级）
+            - 完整源码包 `zhangshang-agent-v1.13.0-src.zip` 同时附在本 Release 下方
+            - 下载页：https://aka.doubaocdn.com/s/yUDA77lkh6 · 备用 APK 直链：https://aka.doubaocdn.com/s/WE6CgL11BM · 使用说明：https://aka.doubaocdn.com/s/znVHsTs4NA · 测试报告：https://aka.doubaocdn.com/s/SmrzVeH2ZN
           files: |
-            zhangshang-agent-v1.12.0.apk
-            zhangshang-agent-v1.12.0-src.zip
+            zhangshang-agent-v1.13.0.apk
+            zhangshang-agent-v1.13.0-src.zip
           fail_on_unmatched_files: true
