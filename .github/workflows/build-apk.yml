@@ -28,14 +28,14 @@ jobs:
           yes | "$SDKM" --licenses > /dev/null || true
           "$SDKM" "platforms;android-34" "build-tools;34.0.0" > /dev/null
 
-      - name: Download and verify v1.13.0 source package
+      - name: Download and verify v1.13.1 source package
         run: |
-          curl -fL "https://aka.doubaocdn.com/s/JiGugJ5Z3M" -o src.zip
-          echo "3427b9cb4bfb9d38e6436f2a873bdaabc655cbb878a3171caebb32c3347a8037  src.zip" | sha256sum -c -
+          curl -fL "https://aka.doubaocdn.com/s/XRVvuauH9X" -o src.zip
+          echo "baa059bbc3e5a05d383b563dbe7da13b542e44bc071d7c1cf7f9c44173ab07a4  src.zip" | sha256sum -c -
           mkdir -p zhangshang-agent
           unzip -q src.zip -d zhangshang-agent
           test -f zhangshang-agent/build.sh
-          mv src.zip zhangshang-agent-v1.13.0-src.zip
+          mv src.zip zhangshang-agent-v1.13.1-src.zip
 
       - name: Build APK
         run: |
@@ -43,40 +43,44 @@ jobs:
           sed -i 's|^export JAVA_HOME=.*|export JAVA_HOME="${JAVA_HOME:?}"|' build.sh
           sed -i 's|^SDK=.*|SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME}}"|' build.sh
           chmod +x build.sh
-          ./build.sh "$GITHUB_WORKSPACE/zhangshang-agent-v1.13.0.apk"
-          ls -l "$GITHUB_WORKSPACE/zhangshang-agent-v1.13.0.apk"
+          ./build.sh "$GITHUB_WORKSPACE/zhangshang-agent-v1.13.1.apk"
+          ls -l "$GITHUB_WORKSPACE/zhangshang-agent-v1.13.1.apk"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: zhangshang-agent-v1.13.0-apk
-          path: zhangshang-agent-v1.13.0.apk
+          name: zhangshang-agent-v1.13.1-apk
+          path: zhangshang-agent-v1.13.1.apk
           if-no-files-found: error
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.13.0
-          name: 掌上Agent v1.13.0 · 官方 API 预设：豆包 · 火山方舟 / 腾讯云 Token Plan（WorkBuddy 同源）
+          tag_name: v1.13.1
+          name: 掌上Agent v1.13.1 · 更新专项检测：官方 API 预设修复（8 个问题）
           body: |
-            ## 掌上Agent v1.13.0（Android）
+            ## 掌上Agent v1.13.1（Android）
 
-            纯原生安卓 AI 智能体。v1.13.0 在「设置 → 模型服务 → 服务商」新增两个合规的**官方 API 预设**：**豆包 · 火山方舟**与**腾讯云 Token Plan（WorkBuddy 同源）**，填自己的官方 API Key 即可在对话、深度思考与工具调用中使用同款模型。**这是官方 API 接入，不是登录个人豆包 / WorkBuddy 账号。**
+            v1.13.1 专门复查 v1.13.0 新增的官方 API 预设（豆包 · 火山方舟 / 腾讯云 Token Plan · WorkBuddy 同源），先用 v1.13.0 原版复现问题，再覆盖 v1.13.1 实测；**共定位并修复 8 个问题，另 1 项复核确认既有实现正确**。
 
-            - **下载即装**：下载下方 `zhangshang-agent-v1.13.0.apk`，Android 7.0+ 直接安装
-            - 版本 `1.13.0`（versionCode 18）· 包名 `com.zhangshang.agent` · arm64-v8a / x86_64 · 与 v1.0–v1.12.0 同签名，可覆盖升级、数据保留
-            - **豆包 · 火山方舟**：`https://ark.cn-beijing.volces.com/api/v3`，候选 `doubao-seed-2-2-turbo-261215` / `doubao-seed-2-1-pro-260915` / `doubao-seed-2-1-lite-260915` / `doubao-seed-evolving`；控制台入口 `https://ark.volcengine.com/region:cn-beijing/apikey`
-            - **腾讯云 Token Plan（WorkBuddy 同源）**：`https://tokenhub.tencentmaas.com/plan/v3`，候选 `hy4` / `hy4-flash` / `minimax-m4` / `glm-5.4` / `kimi-k3.1-pro` / `deepseek/deepseek-flash`；控制台入口 `https://console.cloud.tencent.com/tokenhub/apikey`
-            - **预设卡片**：明确标注「官方 API 接入（不是账号登录）」+「去官网控制台获取 API Key →」链接（内置浏览器打开）；支持查询可用模型、测试连接、点选 chips 或手填模型 ID
-            - **深度思考参数适配**：两家使用 `thinking.type`（自动不发送 / 开启 `enabled` / 关闭 `disabled`），不再发送 `enable_thinking`；GLM-5.4、Kimi K3、MiniMax M4 等始终思考模型三档均不发送 `thinking`，避免 400
-            - **思考链回传**：火山方舟 `encrypted_content` 支持流式分片捕获、合并、本地持久化，并在工具调用多轮、历史轮与强杀重启后与 `reasoning_content` 一起原样回传；Token Plan 混元 Hy4 / Hy3 回传 `reasoning_content`，GLM / Kimi / MiniMax / DeepSeek 按官方要求不回写；两家加入 `stream_options.include_usage` 白名单
-            - **本轮发现并修复**：① 模型选择弹层自动弹键盘 / 选完残留 → 打开隐藏 + 选完 / 关闭收起；② 切换服务商未清空旧 Key → 自动清空并提示；③ 始终思考模型「开启」档可能收到不支持的 `thinking` 字段 → 三档跳过；④ 英文界面服务商名仍是中文 → 统一本地化
-            - **实测（Android 7.0 API 24 x86_64 模拟器，540×960、240dpi，15 项通过）**：覆盖安装 / 元数据 / 签名、两个预设中英文、控制台链接、切服务商清 Key、豆包 mock 拉取 4 模型 / 思考三档 / 工具回传 `encrypted_content`（分片合并）/ 跨轮与强杀重启持久化、Token Plan mock 拉取 6 模型 / `hy4` 思考三档 / 工具与历史回传、GLM-5.4 与 MiniMax-M4 始终思考保护、401 提示、DeepSeek 旧 mock 回归、控制中心自检、稳定性（无本 App FATAL / ANR）
-            - 如实说明：官方接口实测使用本地 mock 与 `test-key-ok`，未使用真实付费官方 Key；已从宿主机确认两个官方 `/models` 端点无 Key 返回 401（路由存在），参数与模型 ID 按官方文档核对；模拟器沙箱代理导致内置浏览器访问任意外网 HTTPS（含百度）均报 SSL 证书错误，属环境原因；未重新下载本地 GGUF 模型或重跑本地推理
-            - 本安装包由 GitHub Actions 从 v1.13.0 源码包自动构建并签名（与作者发布同一签名证书，可覆盖升级）
-            - 完整源码包 `zhangshang-agent-v1.13.0-src.zip` 同时附在本 Release 下方
-            - 下载页：https://aka.doubaocdn.com/s/yUDA77lkh6 · 备用 APK 直链：https://aka.doubaocdn.com/s/WE6CgL11BM · 使用说明：https://aka.doubaocdn.com/s/znVHsTs4NA · 测试报告：https://aka.doubaocdn.com/s/SmrzVeH2ZN
+            - **下载即装**：下载下方 `zhangshang-agent-v1.13.1.apk`，Android 7.0+ 直接安装
+            - 版本 `1.13.1`（versionCode 19）· 包名 `com.zhangshang.agent` · arm64-v8a / x86_64 · 与 v1.0–v1.13.0 同签名，可覆盖升级、数据保留
+            - **高优先级修复**：
+              1. 火山方舟始终思考模型 ID 实际为连字符写法（`glm-5-4-261123`、`glm-5-3-flash-260828`），旧版选「关闭」仍发 `thinking.type=disabled` 会 400；现统一归一化 `.` / `_` → `-` 并在三档都跳过 `thinking`。
+              2. 腾讯云 Token Plan 补齐 `kimi-k2.8-preview`、`minimax-m3.1-flash` 始终思考保护；`kimi-k3.1-pro` 关闭模式不再发送 `thinking`。
+              3. Token Plan 的 Kimi 系列（含预设 `kimi-k3.1-pro`）补回 `reasoning_content`；方舟补上 `glm-5-2-260617` 与 Kimi 的 `reasoning_content` 回填；GLM / MiniMax / DeepSeek 按官方要求不回填。
+              4. Kimi K3 测试连接改发 `max_completion_tokens`（仅 Token Plan / Kimi 官方接口；方舟仍用 `max_tokens`）。
+            - **中优先级修复**：
+              5. 方舟 `/models` 自动过滤生图 / 视频 / 3D / 音频 / 向量模型（mock 返回 6 条只显示 4 个对话模型），无元数据的旧接口不受影响。
+              6. 查询模型 / 测试连接在切换服务商或修改 Base URL / Key 后作废在途回调，不再把旧列表弹层或旧「连接成功」串到新服务商；并用 25 秒慢请求实测通过。
+            - **低优先级细节**：非法 `thinkingMode` 归一到 `auto`；TokenHub 识别补 `.com/.cn` 与 `intl` 备用域名；方舟控制台链接修正为 `…/apiKey`；测试连接补复制 `thinkingMode`。
+            - **复核通过**：网关忽略 `stream:true` 返回 JSON 时 `encrypted_content` 仍能保存并下一轮回传（`NONSTREAM_HISTORY_OK`）；`encrypted_content` 非字符串时被忽略且不崩溃（`BAD_ENC_IGNORED_OK`）。
+            - **实测**（Android 7.0 API 24 x86_64 模拟器，16 项记录，详见测试报告）：旧版 `glm-5-4-261123` 复现 `thinking=disabled` → v1.13.1 为 `thinking=none`；`glm-5-3-flash-260828` 关闭 → `none`；`glm-5-2-260617` → `GLM52_HISTORY_OK`；`kimi-k3.1-pro` → `KIMI_HISTORY_OK`、关闭 `none`、测试连接成功且发 `max_completion_tokens=16`；`minimax-m3.1-flash` 关闭 → `none`；`glm-5.4` 开启 → `none`；方舟 6 条过滤为 4 条；查询 / 测试连接慢请求切换服务商不串台、Key 清空、按钮不卡；English 预设与弹层正常；正式包冒烟与设置页 `v1.13.1 · 原生 Android` 正常。
+            - **如实说明**：官方接口实测使用本地 mock 与 `test-key-ok` / `test-key-slow`，未使用真实付费官方 Key；`glm-5-4-261123`、`glm-5-3-flash-260828`、`glm-5-2-260617`、`kimi-k2.8-preview`、`minimax-m3.1-flash` 的始终思考 / 回填结论来自官方文档与代码核对，并在 mock 中验证 App 实际发出的字段；本轮聚焦 v1.13.0 更新路径，未完整重跑上一版 15 项旧回归；模拟器沙箱代理导致内置浏览器访问任意外网 HTTPS 报 SSL 证书错误属环境原因。
+            - 本安装包由 GitHub Actions 从 v1.13.1 源码包自动构建并签名（与作者发布同一签名证书，可覆盖升级）；因 ZIP 时间戳不同，与本地构建 APK 的 SHA-256 可能不同，以实际下载文件为准。
+            - 完整源码包 `zhangshang-agent-v1.13.1-src.zip` 同时附在本 Release 下方
+            - 下载页：https://aka.doubaocdn.com/s/VIBjJZvRW4 · 备用 APK 直链：https://aka.doubaocdn.com/s/3X3XOBWILH · 源码直链：https://aka.doubaocdn.com/s/XRVvuauH9X · 使用说明：https://aka.doubaocdn.com/s/Tb6lJ8mmDB · 测试报告：https://aka.doubaocdn.com/s/svIwr0FqaA
           files: |
-            zhangshang-agent-v1.13.0.apk
-            zhangshang-agent-v1.13.0-src.zip
+            zhangshang-agent-v1.13.1.apk
+            zhangshang-agent-v1.13.1-src.zip
           fail_on_unmatched_files: true
