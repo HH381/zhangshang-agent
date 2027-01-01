@@ -1,77 +1,99 @@
-# Zhangshang Agent v1.13.1
+# Zhangshang Agent v1.14.0
 
 **English** | [中文](README.md)
 
 > An Android AI agent that gets things done · 100% native Android (Java + system widgets; WebView is used only for HTML preview and the built-in browser's web content).
 
-Talk to it like Doubao / WorkBuddy. It can read and write files you authorize on your phone, generate Word documents and web pages, run approved shell commands and scripts, download GGUF models for offline chat, and preview local HTML through the built-in server. With the **little fat fish / big fat fish** floating helper plus the accessibility service, it can also handle phone tasks like "open Douyin and watch 5 videos". **Every change goes through your approval first.**
+Talk to it like Doubao / WorkBuddy. It can read and write files you authorize on your phone, generate Word documents and web pages, run approved shell commands and scripts, download GGUF models for offline chat, and preview local HTML through the built-in server. With the **little fat fish / big fat fish** floating helper plus the accessibility service, **after you tap Allow it really taps controls, long-presses, types text, swipes, opens apps, switches recent apps and pulls down notifications** — then reads the screen or waits to verify. **Every screen-changing action goes through your approval first.**
 
-## What's new in v1.13.1 (current) · audit & fixes for the v1.13.0 update
+## What's new in v1.14.0 (current) · real phone control: tap · long-press · type · swipe · recents
 
-Version `1.13.1` (versionCode 19), same signing key as v1.0–v1.13.0, in-place upgrade with data kept. This release audits the official API presets added in v1.13.0 (**Doubao · Volcengine Ark** and **Tencent Cloud Token Plan · WorkBuddy upstream**), reproduces the issues on the original v1.13.0 build, then verifies on v1.13.1. **8 issues were found and fixed; 1 item was reviewed and confirmed already correct.**
+Version `1.14.0` (versionCode 20), same signing key as v1.0–v1.13.1, in-place upgrade with data kept. This release answers “add the ability to click things and really control the phone”: the AI no longer just chats, reads the screen or pretends to tap — **it performs real actions after the user approves**, then verifies with `phone_screen` / `phone_wait`.
 
-- **High priority**
-  1. **Ark always-thinking model IDs did not match**: the real IDs use hyphens (`glm-5-4-261123`, `glm-5-3-flash-260828`), while v1.13.0 checked dotted names; choosing Off still sent `thinking.type=disabled`, which the official API rejects with 400. IDs are now normalized (`.` / `_` → `-`), Ark matches `glm-5-4`, `glm-5-3-flash`, `kimi-k3`, `kimi-k2-8`, and always-thinking models skip `thinking` in all three modes. Reproduced `thinking=disabled` on v1.13.0; v1.13.1 returns `thinking=none` for both GLM IDs.
-  2. **Token Plan always-thinking protection**: added `kimi-k2.8-preview` and `minimax-m3.1-flash`; `glm-5.4` / `glm-5.3` series match by prefix. Verified that `minimax-m3.1-flash` Off, `kimi-k3.1-pro` Off and `glm-5.4` On send no `thinking` field.
-  3. **Reasoning replay completed**: Token Plan's Kimi series (including preset `kimi-k3.1-pro`) did not replay `reasoning_content` at all; now `kimi-*` replays it as required, while GLM / MiniMax / DeepSeek still follow their official no-replay rules. Ark now replays `glm-5-` and `kimi-` (including `glm-5-2-260617`). Verified with `KIMI_HISTORY_OK` and `GLM52_HISTORY_OK`.
-  4. **Kimi K3 connection test**: Kimi K3 models on TokenHub / Kimi official endpoints require `max_completion_tokens`; now only Token Plan / Kimi official endpoints send `max_completion_tokens: 16`, while Ark and other models keep `max_tokens: 16`. Connection test passes.
-- **Medium priority**
-  5. **Ark `/models` now filters non-chat models**: image / video / 3D / audio / embedding models are filtered by `domain` / `output_modalities`; a mock returning 6 entries shows only 4 chat models. OpenAI-compatible endpoints without these metadata fields are unaffected.
-  6. **Stale network responses no longer leak across providers**: switching providers invalidates in-flight fetch / test-connection callbacks, and callbacks verify provider / Base URL / Key (plus model for connection tests); mismatches are dropped with a message. Verified with a 25-second slow key: no stale picker, no stale success, buttons not stuck, key cleared.
-- **Robustness details**: invalid `thinkingMode` falls back to `auto`; TokenHub detection covers `.com/.cn` and `intl` backup domains; the Ark console link uses the official `…/apiKey` spelling; `testConnection` now copies `thinkingMode`.
-- **Reviewed, no change**: non-stream JSON fallback preserves and replays `encrypted_content` (`NONSTREAM_HISTORY_OK`); non-string `encrypted_content` is ignored without crashing (`BAD_ENC_IGNORED_OK`).
-- **Tested**: Android 7.0 API 24 x86_64 emulator, 16 records; final build smoke passed (`hy4` returns `THINK_OK|thinking=disabled`; Settings shows `v1.13.1 · 原生 Android`). Full report: [v1.13.1 test report](https://aka.doubaocdn.com/s/svIwr0FqaA) (Chinese).
-- **Honest notes**: official endpoints were verified with local mocks and `test-key-ok` / `test-key-slow`, not a paid official key. Conclusions for the listed model IDs come from official docs and code review, with mocks verifying the fields the app actually sends. This round focused on the v1.13.0 update paths and did not re-run all 15 checks from v1.13.0. The emulator sandbox proxy causes SSL certificate errors for external HTTPS in the built-in browser (environment issue). **Official presets use API keys — not personal Doubao / WorkBuddy account login.**
+### New & upgraded tools
 
-## v1.13.0 recap · official API presets
+- **Read screen (read-only, no approval)**: `phone_screen` returns the current app, screen size and up to 120 visible nodes (`#index`, `[clickable][input][checked][focused][disabled][password][long-clickable]`, center coordinates and bounds); `phone_wait` waits by seconds, text or foreground app and returns a normal timeout message.
+- **Tap `phone_tap`**: by `text` (ignores case, spaces, hyphens, dashes and full/half-width differences), `index` or `x+y`; uses accessibility `ACTION_CLICK` first and falls back to gesture coordinates.
+- **Long-press `phone_long_press`**: by `index / text / x+y`, duration 300–3000 ms (default 650 ms).
+- **Type text `phone_input`**: `value` is the text; targets the focused/first input or use `index` / `hint`; `append=true` appends, `submit=true` submits (Android 11+ uses `ACTION_IME_ENTER`; older versions return a clear hint); falls back to clipboard paste if `ACTION_SET_TEXT` fails; refuses password fields.
+- **Swipe `phone_swipe`**: `direction` or exact `x1/y1/x2/y2`, `duration` 50–3000 ms, `times` 1–10.
+- **Apps & navigation**: `phone_open_app` (waits until the target is foreground), `phone_back`, `phone_home`, `phone_recents`, `phone_notifications`.
+- **Approval everywhere**: only `phone_status / phone_screen / phone_wait` are read-only; every screen-changing or typing action asks first via the chat card, the fish floating panel or the notification, and any Allow / Reject resolves all of them.
+- **Works without the fish overlay**: if the AI just read another app and the approval card is in Chat, tapping Allow automatically brings that app back to the foreground, refreshes nodes and performs the action — never tapping chat history by mistake.
+- **New built-in Skill “Phone control”** (`sk_phone_control`), plus updates to the auto-watch-videos Skill and system prompt.
 
-- Two compliant **official API presets**: **Doubao · Volcengine Ark** (`https://ark.cn-beijing.volces.com/api/v3`; candidates `doubao-seed-2-2-turbo-261215` / `doubao-seed-2-1-pro-260915` / `doubao-seed-2-1-lite-260915` / `doubao-seed-evolving`) and **Tencent Cloud Token Plan (WorkBuddy upstream)** (`https://tokenhub.tencentmaas.com/plan/v3`; candidates `hy4` / `hy4-flash` / `minimax-m4` / `glm-5.4` / `kimi-k3.1-pro` / `deepseek/deepseek-flash`).
-- Preset cards are labeled "Official API access (not account login)" and link to the official console. Fetch models, test connection, candidate chips / manual IDs, three thinking modes, `stream_options.include_usage`, and `encrypted_content` / `reasoning_content` replay are supported.
-- v1.13.1 fixes the Ark console URL to `https://ark.volcengine.com/region:cn-beijing/apiKey`; the Tencent console URL is `https://console.cloud.tencent.com/tokenhub/apikey`.
+### Bugs found and fixed this round
+
+| # | Issue | Fix | Verified |
+|---|---|---|---|
+| 1 | Could not tap `Wi-Fi` in system Settings (screen shows `Wi‑Fi` with U+2011 non-breaking hyphen) | Added `normKey()`: NFKC + strip spaces / hyphens / dashes / underscores | `t11tap` really opened the Wi‑Fi settings page |
+| 2 | Without overlay, after Allow the tap still missed the app's controls | `prepareForAction()` restores the last screen package, refreshes nodes; `locateByText` searches target app / last nodes / other windows and supports background `ACTION_CLICK` | Final build with overlay stopped: Allow switched back to Settings and opened Wi‑Fi settings |
+| 3 | New approval card at the bottom was hidden behind the input bar, hiding Allow | `scrollToBottom()` now registers an `OnGlobalLayoutListener` and re-scrolls after 120 ms when the new card is laid out | Final build: full card and Allow button visible without manual scrolling |
+| 4 | Typing / appending / submitting compatibility | `ACTION_SET_TEXT` + clipboard `ACTION_PASTE` fallback, auto focus, input targeting, password check, `append` / `submit` | `t11input`: typed `bluetooth`, appended ` x` → field shows `bluetooth x` |
+| 5 | Missing English labels and outdated Settings copy | `Lang.java` adds the new tool labels and two paragraphs; Settings subtitle updated with a new “Real control” paragraph | Source strings cross-checked with Lang keys; Settings screenshot confirmed |
+
+### Emulator verification (Android 7.0 API 24 x86_64 · 540×960)
+
+- `t11tap` text `Wi-Fi` → opened `WifiSettingsActivity`; `t11index` tapped node #6 → `method:"accessibility"`; `t11coord` (134,254) → `method:"gesture"`, dump confirms Wi‑Fi settings.
+- `t11input`: tapped Search settings → typed `bluetooth` → appended ` x` → input text `bluetooth x` (9→11 chars).
+- `t11long`: long-pressed `bluetooth` → `method:"accessibility"`, nodes 3→14.
+- `t11swipe`: swipe up + exact coordinates → Wi‑Fi row y 254→164; second swipe put Display on top, nodes 15→31→33.
+- `t11recents`: recents ×2 → home → notifications → screen dump: all ok, read System UI shade/quick settings with 66 nodes.
+- `t11wait`: timed wait / text timeout / open Settings / wait for Settings foreground 1.4 s / `phone_status`: passed; timeout is a normal message, not an error.
+- `t11bad`: tapping missing text returns a clear JSON error asking to call `phone_screen` first — no crash, no wrong tap.
+- No-overlay path: final build `t11tap` allowed in Chat → auto-switched back to Settings → really opened Wi‑Fi settings; approval card auto-scrolled to the bottom.
+- Full records (13 checks, 5 fixes, limitations): [v1.14.0 test report](https://aka.doubaocdn.com/s/kwQA2fprxF) (Chinese).
+
+### Honest notes / limitations
+
+- Verified on the Android 7.0 (API 24) x86_64 emulator only; not on physical phones / Android 8–15. Vendor ROMs (MIUI / HyperOS / HarmonyOS etc.) may add restrictions for background pop-ups, accessibility or clipboard — grant permissions as prompted on first use.
+- Control tests were driven by a local mock LLM; no real API key was used. Whether a real model calls these tools correctly depends on the model's tool-calling ability.
+- `phone_input` `submit` uses `ACTION_IME_ENTER` on Android 11+ and returns a clear hint on Android 7–10; password / verification-code fields are refused.
+- Long-press and notifications were verified on API 24 emulator for action success and UI change; other apps / vendor notification shades and long-press menus may differ in node count.
+- Older model / API / file / browser features were not all re-run this round; v1.13.1 conclusions still apply. Real online APIs are still verified with mocks and a test key, not a paid key.
 
 ## Download & install
 
 | File | Notes |
 | --- | --- |
-| ⬇️ **[GitHub Releases (recommended)](../../releases/latest)** | v1.13.1 APK and full source package built in the cloud by GitHub Actions |
-| ⬇️ **[Zhangshang-Agent-v1.13.1.apk](https://aka.doubaocdn.com/s/3X3XOBWILH)** | Installer (8,543,896 bytes ≈ 8.1 MB), Android 7.0+, install directly (CDN link) |
-| [Zhangshang-Agent-v1.13.1-source.zip](https://aka.doubaocdn.com/s/XRVvuauH9X) | Full source + b6000 native inference library + resources + signing key + mocks (3,400,202 bytes ≈ 3.2 MB) |
-| [Download page (HTML, Chinese)](https://aka.doubaocdn.com/s/VIBjJZvRW4) | Audit/fix notes + screenshots; the QR code points here |
-| [User manual (Chinese) · README-掌上Agent.md](https://aka.doubaocdn.com/s/Tb6lJ8mmDB) | Every feature, screen and configuration detail (includes the v1.13.1 chapter) |
-| [Test report (Chinese) · 掌上Agent-v1.13.1-测试报告.md](https://aka.doubaocdn.com/s/svIwr0FqaA) | 16 audit checks, 8 fixes, before/after comparisons and limitations |
+| ⬇️ **[GitHub Releases (recommended)](../../releases/latest)** | v1.14.0 APK and full source package built in the cloud by GitHub Actions |
+| ⬇️ **[Zhangshang-Agent-v1.14.0.apk](https://aka.doubaocdn.com/s/Dlg9Uoplhp)** | Installer (8,556,184 bytes ≈ 8.2 MB), Android 7.0+, install directly (CDN link) |
+| [Zhangshang-Agent-v1.14.0-source.zip](https://aka.doubaocdn.com/s/czO9mAUgvE) | Full source + b6000 native inference library + resources + signing key + mocks (3,421,853 bytes ≈ 3.3 MB) |
+| [Download page (HTML, Chinese)](https://aka.doubaocdn.com/s/WHKcUMSgKY) | Real-control notes + fix list + screenshots; the QR code points here |
+| [User manual (Chinese) · README-掌上Agent.md](https://aka.doubaocdn.com/s/sUwneB1C7p) | Every feature, screen and configuration detail (includes the v1.14.0 chapter) |
+| [Test report (Chinese) · 掌上Agent-v1.14.0-测试报告.md](https://aka.doubaocdn.com/s/kwQA2fprxF) | 9 control scenarios + final-build retests, 5 fixes and limitations |
 
-- Version `1.13.1` (versionCode 19) · Package `com.zhangshang.agent` · minSdk 24 / targetSdk 34 · arm64-v8a / x86_64
-- APK: 8,543,896 bytes · SHA-256 `a620efa47fe0366fd4531d2471e443a9096234610bf576731a558a6756875359`
-- Source zip: 3,400,202 bytes · SHA-256 `baa059bbc3e5a05d383b563dbe7da13b542e44bc071d7c1cf7f9c44173ab07a4`
-- The GitHub Actions Release APK is built from the same v1.13.1 source package with the same signing certificate; ZIP timestamps may differ, so compare SHA-256 with the file actually downloaded.
-- Same signing key as v1.0–v1.13.0, so it upgrades in place and keeps your data. Download links are CDN direct links; open an Issue if one expires.
+- Version `1.14.0` (versionCode 20) · Package `com.zhangshang.agent` · minSdk 24 / targetSdk 34 · arm64-v8a / x86_64
+- APK: 8,556,184 bytes · SHA-256 `6756234a527668b97344fbbcd17125dcb3e6bc2049bf413736f52be0982d6a96`
+- Source zip: 3,421,853 bytes · SHA-256 `aa1794fc704e619bcd6a49100ccab8af0bfc60ffe61466fdd91e3448b7402083`
+- The GitHub Actions Release APK is built from the same v1.14.0 source package with the same signing certificate; ZIP timestamps may differ, so compare SHA-256 with the file actually downloaded.
+- Same signing key as v1.0–v1.13.1, so it upgrades in place and keeps your data.
 
 ### Install steps
 
-1. Download `掌上Agent-v1.13.1.apk`, tap it from the notification bar or a file manager; allow "Install unknown apps" if prompted. Old installs can be updated in place.
-2. Open the app → "Settings" → "Model service": choose **Doubao · Volcengine Ark** or **Tencent Token Plan (for WorkBuddy)**, tap "Get an API Key from the official console →" to create a key on the official site, and paste it back. DeepSeek / Qwen / Kimi / SiliconFlow / Zhipu / Qiniu / OpenAI / Custom remain available.
-3. Tap **Test connection** → tap **Fetch available models** to search and pick from `/models` (Ark's image / embedding models are filtered automatically), or tap a candidate chip / type a model ID → **Save settings**.
-4. Go back to Chat to use deep thinking (Auto / On / Off) and tools; scroll to the bottom of Settings → Language to switch between Chinese and English.
+1. Download `掌上Agent-v1.14.0.apk` and install it; allow “Install unknown apps” if prompted. Old installs can be updated in place.
+2. Open the app → Settings → Phone control: turn on **Little / Big Fat Fish overlay** (allow “Display over other apps”) and **Accessibility service** (find “掌上Agent” in system accessibility settings). Chat approval also works without the overlay, but the overlay lets you approve right over the target app.
+3. Go back to Chat and try: “Open Settings, find Wi‑Fi and tap it”, “Type bluetooth in the Settings search box and append x”, or “Open Douyin and watch 3 videos”. The AI reads the screen first, asks for approval, then performs the action and verifies.
+4. Settings → Model service works as before (Doubao · Volcengine Ark, Tencent Cloud Token Plan, DeepSeek, Qwen, Kimi, SiliconFlow, Zhipu, Qiniu, OpenAI, Custom), or download GGUF local models on the Models tab; Settings → Language switches Chinese / English.
 
 ## Main features
 
-- **Official API presets (v1.13.0, fixed in v1.13.1)**: Doubao · Volcengine Ark and Tencent Cloud Token Plan (WorkBuddy upstream), with model fetching (non-chat models filtered), connection test, three thinking modes, always-thinking protection, `reasoning_content` / `encrypted_content` replay, official console links, key clearing on provider switch and invalidation of in-flight requests.
-- **Control Center (v1.12.0)**: 8-layer self-check, redacted diagnostics, full / config snapshots, auto snapshots before changes, one-tap restore with pre-restore backup, 5 built-in presets, custom presets & rules, recent-action audit; up to 20 snapshots.
-- **Approval everywhere (v1.11.2)**: chat card / fish floating panel / notification shade share one approval center; auto-show panel in other apps; orange "!" badge, Allow / Reject, Processing state and cleanup on stop; automatic snapshot before approved changes.
-- **Fetch and pick models (v1.11.0, keyboard fix in v1.13.0, non-chat filter in v1.13.1)**: pulls `/models`, native bottom sheet with live search, current model marked "In use", tap to use and save; tolerant Base URL handling and clear error messages.
-- **Chinese / English UI (v1.10.0, refined in v1.13.0)**: switch in Settings → Language; covers bars, dialogs, preset descriptions, approval cards, Control Center, chat stats and thinking headers.
-- **Little / big fat fish floating helper**: `FatFishView.java` draws everything from scratch with native Canvas on a 60dp white circle; restrained light panel with style switch, drag-snap, green watch-videos progress ring, approval card and close actions.
-- **Phone control + survives swiping away**: foreground service (START_STICKY + `stopWithTask=false` + `onTaskRemoved` fallback) with the accessibility service in the same process; approved commands open apps, read the screen, tap, swipe, back, home and auto-swipe videos.
-- **Every change asks first / undo anytime**: writes, deletes, moves, folders and Word generation show an approval card with diff; automatic backups undo in one tap.
+- **Real phone control (v1.14.0)**: read screen, tap text / node index / coordinates, long-press, type text with append / submit, swipe, open apps, Back / Home / Recents / Notifications — every screen-changing action asks first.
+- **Approval everywhere (v1.11.2)**: chat card / fish floating panel / notification share one approval center; auto panel in other apps or auto-switch back to target app; orange “!” badge, Allow / Reject, processing state and cleanup on stop.
+- **Little / big fat fish floating helper (v1.9.x)**: `FatFishView.java` draws an original blue fish with native Canvas; light panel with style switch, drag-snap, green watch-videos progress ring, approval card and close; foreground service keeps tasks alive after swiping the app away.
+- **Official API presets (v1.13.x)**: Doubao · Volcengine Ark and Tencent Cloud Token Plan (WorkBuddy upstream), with model fetching (non-chat models filtered), connection test, three thinking modes, always-thinking protection, `reasoning_content` / `encrypted_content` replay.
+- **Control Center (v1.12.0)**: 8-layer self-check, redacted diagnostics, full / config snapshots, auto snapshots before changes, one-tap restore with pre-restore backup, 5 built-in presets, custom presets & rules, recent-action audit.
+- **Chinese / English UI (since v1.10.0)**: switch in Settings → Language; v1.14.0 adds the new tool labels and explanations.
+- **Every change asks first / undo anytime**: writes, deletes, moves, folders and Word generation show an approval card with diff; automatic backups undo in one tap; `run_shell` commands / scripts also ask first.
 - **100% native Android**: Java + system widgets; WebView only renders workspace `.html` previews and the Browser tab content.
-- **Experts & Skills**: 8 built-in experts + Skill packs, with custom Skills persisted.
-- **Local GGUF hub + offline chat on the home screen**: llama.cpp b6000 (x86_64 + arm64-v8a), curated models + Hugging Face search + resumable downloads; "Use in chat" switches the home chat to offline inference; deleted models are released and verified before removal.
-- **Built-in browser / HTTP server / HTML preview / run_shell / app_control**: see the full manual.
+- **Experts & Skills**: 8 built-in experts + Skill packs (including “Phone control” and “Watch videos”), with custom Skills persisted.
+- **Local GGUF hub + offline chat on the home screen**: llama.cpp b6000 (x86_64 + arm64-v8a), curated models + Hugging Face search + resumable downloads.
+- **Built-in browser / HTTP server / HTML preview / app_control**: see the full manual.
 
 ## What's in this repository
 
-- `README.md` (Chinese) / `README.en.md` (English): intro + downloads; full manual: [README-掌上Agent.md](https://aka.doubaocdn.com/s/Tb6lJ8mmDB)
-- `.github/workflows/build-apk.yml`: downloads and verifies the v1.13.1 source package → builds the APK → publishes a GitHub Release
+- `README.md` (Chinese) / `README.en.md` (English): intro + downloads; full manual: [README-掌上Agent.md](https://aka.doubaocdn.com/s/sUwneB1C7p)
+- `.github/workflows/build-apk.yml`: downloads and verifies the v1.14.0 source package → builds the APK → publishes a GitHub Release
 - `docs/CHANGELOG.md`: version history
 - `scripts/get_source.sh`: one command to download, verify and unzip the full source package
 - `.gitignore`: build output ignore rules
@@ -87,25 +109,22 @@ Requires JDK 17, Android SDK (android-34, build-tools 34.0.0), `curl` / `unzip`;
 bash scripts/get_source.sh
 # 2. Edit JAVA_HOME, SDK paths and signing keystore path/password at the top of build.sh
 cd zhangshang-agent
-./build.sh            # outputs ../掌上Agent-v1.13.1.apk
+./build.sh            # outputs ../掌上Agent-v1.14.0.apk
 ```
 
-- Native inference libraries and launcher icons ship inside the source package; no NDK needed for Java / resource changes. Rebuilding llama.cpp: `jni/build_native.sh` (NDK r26d + llama.cpp b6000 source).
-- Local mocks: `python3 test/mock_llm_v1131.py 8765` (v1.13.1 audit mock: `/ark/v3`, `/plan/v3`, non-stream fallback, slow key `test-key-slow`, non-chat model filtering, GLM-5.2 / Kimi replay probes; key `test-key-ok`). The v1.13.0 mock `test/mock_llm_v1130.py` and old regression mock `test/mock_llm_v1112.py 8766` are still included. Use `http://10.0.2.2:8765/ark/v3` or `.../plan/v3` in app settings.
+- Native inference libraries and launcher icons ship inside the source package; no NDK needed for Java / resource changes.
+- Local mock: `python3 test/mock_llm_v1140.py 8768` (v1.14.0 phone-control mock: `t11tap / t11index / t11coord / t11input / t11long / t11swipe / t11recents / t11wait / t11bad`; key `test-key-ok`). Use `http://10.0.2.2:8768/v1` and model `mock` in app settings.
 - The signing key is only for same-author in-place upgrades. Use your own keystore if you redistribute or publish; never publish your signing key.
 
 ## Known limitations
 
-- v1.13.1 was verified only on the Android 7.0 API 24 x86_64 emulator; not on ARM or Android 8–15 devices. Official API integration was verified against local mocks and official docs, without a real paid official key; local GGUF download / inference was not re-run.
-- The official presets use API keys, **not account login**. Personal Doubao / WorkBuddy accounts do not expose an official model API; WorkBuddy open-platform OAuth requires a reviewed app + server and is not implemented.
-- The emulator sandbox proxy returns SSL certificate errors for all external HTTPS sites in the built-in browser (including Baidu); both official console link targets are correct and real devices are unaffected.
-- The Volcengine Ark `/models` response depends on the models enabled for your account; candidate chips can be tapped or a model ID typed manually.
-- This round focused on the v1.13.0 update paths and did not re-run all 15 checks from v1.13.0; see the [v1.13.0 test report](https://aka.doubaocdn.com/s/SmrzVeH2ZN) for those records.
-- Snapshots live in app-private `filesDir/snapshots/` and are cleared on uninstall (no cloud sync); up to 20 snapshots and 40 audit events; workspace larger than 25 MB / 600 files / depth 32 saves config only with a warning.
-- English still uses a lightweight dictionary + rules; older dynamic strings may still fall back to Chinese.
-- Online chat needs your own function-calling-capable model API Key; token stats depend on `usage` returned by the server.
-- More details: [user manual](https://aka.doubaocdn.com/s/Tb6lJ8mmDB) (Chinese); test records: [v1.13.1 test report](https://aka.doubaocdn.com/s/svIwr0FqaA) (Chinese).
+- v1.14.0 control was verified only on the Android 7.0 API 24 x86_64 emulator; not on ARM physical devices or Android 8–15. Vendor ROM restrictions (background pop-ups, accessibility, clipboard) were not device-tested.
+- Control tests were driven by a local mock LLM, not a real API key; real model tool-calling ability may vary.
+- Password / verification-code typing is refused; `submit` returns a clear hint on Android 7–10; long-press menus and notification shades differ across apps and vendors.
+- Official presets use API keys, **not account login**. Personal Doubao / WorkBuddy accounts do not expose an official model API.
+- Older v1.13.x model / API / file / browser features were not all re-run this round; v1.13.1 conclusions still apply.
+- More details: [user manual](https://aka.doubaocdn.com/s/sUwneB1C7p) (Chinese); test records: [v1.14.0 test report](https://aka.doubaocdn.com/s/kwQA2fprxF) (Chinese).
 
 ## Privacy
 
-Chat history (including encrypted reasoning fields), API Key, file backups, snapshots (config and workspace copies), model download records, browser recent visits and the UI language setting are stored only on the phone (app-private storage / SharedPreferences) and are not uploaded anywhere else (only sent to the model endpoint you configure when using online chat).
+Chat history (including encrypted reasoning fields), API Key, file backups, snapshots, model download records, browser recent visits and the UI language setting are stored only on the phone and are not uploaded anywhere else (only sent to the model endpoint you configure when using online chat). Phone control reads only visible screen nodes and every screen-changing action waits for your approval.
