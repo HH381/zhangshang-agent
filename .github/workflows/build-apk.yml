@@ -28,14 +28,14 @@ jobs:
           yes | "$SDKM" --licenses > /dev/null || true
           "$SDKM" "platforms;android-34" "build-tools;34.0.0" > /dev/null
 
-      - name: Download and verify v1.14.0 source package
+      - name: Download and verify v1.15.0 source package
         run: |
-          curl -fL "https://aka.doubaocdn.com/s/czO9mAUgvE" -o src.zip
-          echo "aa1794fc704e619bcd6a49100ccab8af0bfc60ffe61466fdd91e3448b7402083  src.zip" | sha256sum -c -
+          curl -fL "https://aka.doubaocdn.com/s/iMWTjLrM3N" -o src.zip
+          echo "e7c708a2498d8805edf68eef247b9286a5c8ee4d82bc0e5b138040a763538de6  src.zip" | sha256sum -c -
           mkdir -p zhangshang-agent
           unzip -q src.zip -d zhangshang-agent
           test -f zhangshang-agent/build.sh
-          mv src.zip zhangshang-agent-v1.14.0-src.zip
+          mv src.zip zhangshang-agent-v1.15.0-src.zip
 
       - name: Build APK
         run: |
@@ -43,55 +43,50 @@ jobs:
           sed -i 's|^export JAVA_HOME=.*|export JAVA_HOME="${JAVA_HOME:?}"|' build.sh
           sed -i 's|^SDK=.*|SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME}}"|' build.sh
           chmod +x build.sh
-          ./build.sh "$GITHUB_WORKSPACE/zhangshang-agent-v1.14.0.apk"
-          ls -l "$GITHUB_WORKSPACE/zhangshang-agent-v1.14.0.apk"
+          ./build.sh "$GITHUB_WORKSPACE/zhangshang-agent-v1.15.0.apk"
+          ls -l "$GITHUB_WORKSPACE/zhangshang-agent-v1.15.0.apk"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: zhangshang-agent-v1.14.0-apk
-          path: zhangshang-agent-v1.14.0.apk
+          name: zhangshang-agent-v1.15.0-apk
+          path: zhangshang-agent-v1.15.0.apk
           if-no-files-found: error
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.14.0
-          name: 掌上Agent v1.14.0 · 真实手机操控：点击 · 长按 · 输入 · 滑动 · 多任务
+          tag_name: v1.15.0
+          name: 掌上Agent v1.15.0 · 后台任务不中断 · 402 误报修正
           body: |
-            ## 掌上Agent v1.14.0（Android）
+            ## 掌上Agent v1.15.0（Android）
 
-            v1.14.0 回应「加入它能点击东西，并且能实现真正的操控」：AI 不再只是聊天、看屏幕或假装点击，而是**经你点「允许执行」后真正点击控件、长按、输入文字、滑动列表、打开应用、切换最近任务、拉下通知栏**，并在操作后读屏或等待验证。
+            v1.15.0 回应「后台启动的时候会断掉，并且告诉我余额不够，但余额其实够」：
 
-            - **下载即装**：下载下方 `zhangshang-agent-v1.14.0.apk`，Android 7.0+ 直接安装
-            - 版本 `1.14.0`（versionCode 20）· 包名 `com.zhangshang.agent` · arm64-v8a / x86_64 · 与 v1.0–v1.13.1 同签名，可覆盖升级、数据保留
-            - **新增工具**：
-              1. `phone_screen` / `phone_wait`（只读）：读屏（120 节点、可点击 / 输入框 / 密码框等标记与坐标）+ 按秒 / 文字 / App 等待。
-              2. `phone_tap`：按文字（忽略大小写 / 空格 / 连字符 / 破折号 / 全半角）、节点 `index` 或 `x+y` 真正点击；无障碍点击优先，回退手势坐标。
-              3. `phone_long_press`：长按 300–3000ms；`phone_input`：`value` 真正输入文字，`append` 追加、`submit` 提交（Android 11+），自动拒绝密码框。
-              4. `phone_swipe`：方向或精确坐标 + `duration` + `times` 1–10；`phone_open_app` / `phone_back` / `phone_home` / `phone_recents` / `phone_notifications`。
-              5. 只读操作不打扰；所有改动类动作先弹审批（对话页 / 小肥鱼悬浮面板 / 通知栏）。没有悬浮球时，允许后自动切回刚才读屏的 App 再执行。
-              6. 新增内置 Skill「手机操控」，更新系统提示词与自动看视频 Skill。
-            - **修复**：
-              1. 系统 `Wi‑Fi`（U+2011 非断行连字符）点不到 → NFKC + 去空格 / 连字符 / 破折号归一化。
-              2. 无悬浮球时允许后误在聊天记录上操作 → 恢复目标 App 到前台并刷新节点，支持其他无障碍窗口与后台 `ACTION_CLICK`。
-              3. 新审批卡被输入栏挡住，看不到「允许执行」→ 监听全局布局并补滚到底。
-              4. 输入文字兜底（`ACTION_SET_TEXT` + 剪贴板 `ACTION_PASTE`）、自动聚焦、密码框检查。
-              5. 补新工具中英文文案与设置页「真实操控」说明。
-            - **实测**（Android 7.0 API 24 x86_64 模拟器 540×960，本地 mock `mock_llm_v1140.py`，9 个场景全通过）：
-              - `t11tap` 文字 `Wi-Fi` 点击成功进入 `WifiSettingsActivity`；`t11index` 节点 #6 返回 `method:"accessibility"`；`t11coord` 坐标点击返回 `method:"gesture"` 并读屏确认。
-              - `t11input` 点搜索按钮 → 输入 `bluetooth` → 追加 ` x`：输入框显示 `bluetooth x`（9→11 字符）。
-              - `t11long` 长按 `bluetooth` → `method:"accessibility"`，节点 3→14 个。
-              - `t11swipe` 上滑 + 坐标滑动 → Wi‑Fi 行 y 254→164，第二次后顶部 Display，节点 15→31→33。
-              - `t11recents` 最近任务 ×2 → 回桌面 → 通知栏 → 读屏：全部 ok，读到 System UI 通知栏 66 个节点。
-              - `t11wait` 按秒 / 文字超时 / 打开设置 / 等前台 1.4 秒 / `phone_status`：通过，超时为普通提示。
-              - `t11bad` 点击不存在文字：明确 JSON 错误并提示先 `phone_screen`，无崩溃无误点。
-              - 最终包关闭悬浮球复测 `t11tap`：在对话页点允许 → 自动切回 Settings → 真正打开 Wi‑Fi 设置页；审批卡自动滚到底。
-            - **如实说明**：操控只在 Android 7.0（API 24）x86_64 模拟器验证，未在真实品牌手机逐台测试；测试由本地 mock LLM 驱动、未使用真实 API Key；`submit` 在 Android 7–10 返回明确提示；密码框 / 验证码输入被拒绝；长按菜单与厂商通知栏结构可能不同；旧版模型 / API / 文件 / 浏览器功能本轮未全部重跑。
-            - 本安装包由 GitHub Actions 从 v1.14.0 源码包自动构建并签名（与作者发布同一签名证书，可覆盖升级）；因 ZIP 时间戳不同，与本地构建 APK 的 SHA-256 可能不同，以实际下载文件为准。
-            - 完整源码包 `zhangshang-agent-v1.14.0-src.zip` 同时附在本 Release 下方
-            - 下载页：https://aka.doubaocdn.com/s/WHKcUMSgKY · 备用 APK 直链：https://aka.doubaocdn.com/s/Dlg9Uoplhp · 源码直链：https://aka.doubaocdn.com/s/czO9mAUgvE · 使用说明：https://aka.doubaocdn.com/s/sUwneB1C7p · 测试报告：https://aka.doubaocdn.com/s/kwQA2fprxF
+            - **后台任务不中断**：新增进程级 `AgentHub` 会话中枢与 `TaskKeepAliveService` 前台保活服务。切后台、退出界面或系统销毁 Activity 后任务继续执行，流式内容每 2.5 秒落盘；通知栏显示「AI 正在后台执行任务」并可一键「停止任务」，待审批时通知变为「等待你的允许」，回到 App 恢复完整回复或待审批卡片。
+            - **402 误报修正**：旧版把所有 HTTP 402 一律写成「账户余额不足」。现在改为「服务商拒绝计费请求（402）」，说明 402 不一定代表账户没钱；七牛云额外提示账单 / 资源包 / 请求计量约 15 分钟延迟、资源包是否支持当前模型、API Key 日/月限额。
+            - **七牛 Conatus 到期拦截**：七牛云 Conatus 免费模型活动已于 **2026-12-31 23:59** 结束，继续调用 `qiniu/conatus-free` 会被拒绝（常见 402，即使有余额）。v1.15.0 在发请求前拦截并提示到「设置 → 模型服务 → 查询可用模型」改选付费模型（`deepseek-v3.1 / qwen3-max / glm-4.5`）或换服务商；实测 mock 收到 0 次请求。预设模型已移除 `qiniu/conatus-free`。
+            - **自动重试**：网络抖动 / 429 / 5xx 自动重试最多 2 次（共 3 次请求，间隔 1.5s / 3.5s），可被停止打断；402 默认不重试避免重复扣费。
+            - **覆盖升级**：versionCode 21 / versionName 1.15.0，与 v1.0–v1.14.0 同签名，数据保留。
+
+            ### 最终包实测（Android 7.0 API 24 x86_64 模拟器）
+
+            - `t12think`：仅 1 次请求；思考条「已深度思考 · 用时 2.9 秒」，展开显示 reasoning 原文。
+            - `t12retry`：前两次 503、第 3 次成功（counts=3），UI 显示重试成功，用时 7.3 秒，无错误卡。
+            - `t12err402`：仅 1 次请求；错误卡「服务商拒绝计费请求（402）」+ 余额充足也可能 402 的说明 + 重试；七牛服务商附 15 分钟延迟与资源包 / Key 限额提示。
+            - `t12free`：mock 收到 0 次请求；显示 Conatus 活动已于 2026-12-31 23:59 结束并指引改选付费模型 / 换服务商。
+            - `t12bg`：按两次 BACK 退出 Activity、Launcher 在前台、PID 存活、`TaskKeepAliveService isForeground=true`；后台中途 prefs `streaming=True len=440`；最终 `len=960 / error=None / finishReason=stop`；重开显示完整回复。
+            - `t12tool`：退后台后 `toolCall=write_file pending`；重开显示「覆盖已有文件 · 79 B → 105 B」，允许后 mock 记录 `ok:true action:overwritten bytes:105`。
+            - 后台待审批通知显示「掌上Agent · 等待你的允许」；通知栏「停止任务」触发后 prefs `stopped=True len=180 finish=stop err=None`。
+            - 内置服务器退出 Activity 后仍 200；内置浏览器打开 `v115-preview.html` 并执行按钮 JS；查询可用模型列出 4 个模型。
+            - `t12phone`：重启模拟器恢复无障碍绑定后通过（`phone_status` 已连接、`phone_screen` 读出 28 个节点）。
+            - **如实说明**：首次 `t12phone` 遇到模拟器无障碍绑定 `DEAD`（系统设置显示 On、无 App crash），`adb reboot` 后恢复并通过；v1.14.0 的 9 个完整操控场景本轮未全部重跑（相关代码未改）；本地 GGUF 推理本轮未重跑（模拟器模型目录为空）；所有测试由本地 mock 与测试 Key `test-key-ok` 驱动，未使用真实付费 Key；未在真机品牌系统逐台验证。
+
+            - 本安装包由 GitHub Actions 从 v1.15.0 源码包自动构建并签名（与作者发布同一签名证书，可覆盖升级）；因 ZIP 时间戳不同，与本地构建 APK 的 SHA-256 可能不同，以实际下载文件为准。
+            - 完整源码包 `zhangshang-agent-v1.15.0-src.zip` 同时附在本 Release 下方。
+            - 下载页：https://aka.doubaocdn.com/s/3bhHbVGLvW · 备用 APK 直链：https://aka.doubaocdn.com/s/TDVUDbCveg · 源码直链：https://aka.doubaocdn.com/s/iMWTjLrM3N · 使用说明：https://aka.doubaocdn.com/s/OtdhpwJUyM · 测试报告：https://aka.doubaocdn.com/s/DOFJ2TVJUy
+            - 七牛 Conatus 截止时间依据官方活动页（2026-12-31 23:59），如服务商后续调整以官方页面为准。
           files: |
-            zhangshang-agent-v1.14.0.apk
-            zhangshang-agent-v1.14.0-src.zip
+            zhangshang-agent-v1.15.0.apk
+            zhangshang-agent-v1.15.0-src.zip
           fail_on_unmatched_files: true
