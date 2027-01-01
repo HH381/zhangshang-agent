@@ -28,16 +28,16 @@ jobs:
           yes | "$SDKM" --licenses > /dev/null || true
           "$SDKM" "platforms;android-34" "build-tools;34.0.0" > /dev/null
 
-      - name: Download and verify v1.17.0 source package
+      - name: Download and verify v1.18.0 source package
         run: |
-          curl -fL --retry 3 --retry-delay 3 --connect-timeout 20 --max-time 240 -D headers.txt "https://aka.doubaocdn.com/s/3e99YvHyXl" -o src.zip || { echo '--- CDN headers ---'; cat headers.txt || true; exit 1; }
+          curl -fL --retry 3 --retry-delay 3 --connect-timeout 20 --max-time 240 -D headers.txt "https://aka.doubaocdn.com/s/YOcqLgb1Ky" -o src.zip || { echo '--- CDN headers ---'; cat headers.txt || true; exit 1; }
           echo '--- CDN headers ---'; cat headers.txt
           ls -l src.zip
-          echo "2ed00cda7b1566599da707541aa04eb79ceac14a183608d93b158d7ca172ec1c  src.zip" | sha256sum -c -
+          echo "0b7c76e2e48dce030ed8032e2919d764703951c6014be61e14016af8cf633a3d  src.zip" | sha256sum -c -
           mkdir -p zhangshang-agent
           unzip -q src.zip -d zhangshang-agent
           test -f zhangshang-agent/build.sh
-          mv src.zip zhangshang-agent-v1.17.0-src.zip
+          mv src.zip zhangshang-agent-v1.18.0-src.zip
 
       - name: Build APK
         run: |
@@ -45,48 +45,50 @@ jobs:
           sed -i 's|^export JAVA_HOME=.*|export JAVA_HOME="${JAVA_HOME:?}"|' build.sh
           sed -i 's|^SDK=.*|SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME}}"|' build.sh
           chmod +x build.sh
-          ./build.sh "$GITHUB_WORKSPACE/zhangshang-agent-v1.17.0.apk"
-          ls -l "$GITHUB_WORKSPACE/zhangshang-agent-v1.17.0.apk"
+          ./build.sh "$GITHUB_WORKSPACE/zhangshang-agent-v1.18.0.apk"
+          ls -l "$GITHUB_WORKSPACE/zhangshang-agent-v1.18.0.apk"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: zhangshang-agent-v1.17.0-apk
-          path: zhangshang-agent-v1.17.0.apk
+          name: zhangshang-agent-v1.18.0-apk
+          path: zhangshang-agent-v1.18.0.apk
           if-no-files-found: error
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.17.0
-          name: 掌上Agent v1.17.0 · 真截屏进相册 · 真触屏输入 · 对话产物清理
+          tag_name: v1.18.0
+          name: 掌上Agent v1.18.0 · 对话长期记忆 · 删除对话同步删除记忆
           body: |
-            ## 掌上Agent v1.17.0（Android）
+            ## 掌上Agent v1.18.0（Android）
 
-            v1.17.0 完成「截屏 + 真实触屏/输入 + 删除对话联动清理产物 + 清理缓存/清理产物」闭环，并在 Android 7.0 API 24 模拟器上逐项实测。
+            v1.18.0 新增**按对话隔离的长期记忆**：AI 可经你批准记住/忘记本对话的偏好与事实，并在之后每轮自动参考；**删除对话时连同该对话的记忆一并删除**，清空全部对话同步清空所有记忆，不影响其他对话。
 
-            - **真截屏，两份保存**：`phone_screenshot` 与设置页「立即截屏」同时保存到 `/工作区/屏幕截图/screen_时间.png` 与系统相册 `Pictures/掌上Agent`。Android 11+ 且无障碍已连接时用 `AccessibilityService.takeScreenshot()` 免授权；Android 7–10 弹一次系统屏幕捕捉授权（透明 Activity → 前台服务 MediaProjection → ImageReader 单帧 PNG），45 秒超时给原因；API 29+ 用 MediaStore `RELATIVE_PATH/IS_PENDING` 免存储权限保存，旧系统写公共相册并扫描，需存储权限。
-            - **真实触屏 / 输入**：`phone_tap` 支持 index / 文字 / 坐标，优先无障碍点击、失败改手势；对话页批准后自动切回目标 App 再执行。`phone_input` 自动定位输入框、拒绝密码框、主动聚焦、`ACTION_SET_TEXT` 写入并读回校验，失败改用剪贴板 `ACTION_PASTE` 兜底；返回 `method / verified / characters / readback`；支持追加、清空与 Android 11+ `ACTION_IME_ENTER` 提交。
-            - **对话产物归属**：`Data.Artifact` + `ArtifactStore` 记录每条对话新建/变更的工作区文件、相册截图与改动备份；删除对话前动态列出将清理数量与大小（共享产物保留、覆盖用户原有且非本对话新建的文件不登记），确认后同步删除工作区文件、相册截图（含 MediaStore 记录）与备份，不影响其他对话；删除当前对话后自动新建空对话。
-            - **清理缓存 / 清理产物**：文件页新增「存储与缓存」卡片（临时缓存、工作区文件含截图张数、改动备份、相册截图、已登记产物、可用/总空间）与占用说明；清理缓存只删可再生的内部/外部缓存，不动对话/设置/API Key/工作区/备份/相册；清理产物删全部登记产物 + 屏幕截图目录 + 相册本应用截图 + 备份 + 产物记录，保留未登记且不在截图目录中的工作区文件、对话记录、设置与 API Key；Agent 新增只读 `storage_stats` 与需批准的 `clean_storage`。
-            - **实测发现并修复 2 个 Bug**：① Android 7–9 清理产物时 MediaStore 旧记录异步残留导致相册截图重复计数/释放空间虚高（实际 1 张 404 KB 却报 2 张、1.2 MB）→ `GallerySaver.delete` 同步按 DATA 删媒体库记录 + `deleteAllAppScreenshots` 仅统计仍存在文件；回归结果「229 KB：工作区 1 个、相册 1 张」。② 清理产物后原工具卡仍显示「撤销这次改动」→ 新增 `FsBridge.hasBackup` 检查，改为显示「改动备份已清理（清理产物时移除），无法撤销」。
-            - **覆盖升级**：versionCode 24 / versionName 1.17.0，与 v1.0–v1.16.1 同签名，数据与 API 配置保留。
+            - **对话长期记忆**：每条记忆保存在对话 JSON（`id / text / ts`），随对话持久化；上限 30 条、单条最多 400 字；旧对话兼容为空列表；换一条对话不会带入。
+            - **AI 记忆工具**：`save_memory`（需审批，重复内容直接跳过）、`forget_memory`（按编号或关键词，需审批）、`list_memories`（只读免审批）；对话页审批卡、小肥鱼悬浮面板与通知栏统一展示记忆预览。
+            - **自动注入系统提示词**：在线模型与本地离线模型都会在系统提示词末尾追加当前对话记忆块，提示以用户最新说法为准、不要逐条复述。
+            - **顶栏「记忆」入口**：常驻显示「记忆 · 未启用 / 记忆 · N 条」，弹窗支持查看、手动添加、逐条删除（二次确认）与空状态说明。
+            - **删除 / 清空联动**：历史副标题显示「· 记忆 N 条」；删除确认框明确提示「这条对话的 N 条长期记忆也会一并删除。」；确认后永久移除；清空全部对话同步清空每条对话记忆。
+            - **中英文完整适配**：约 30 条记忆词条 + 历史副标题 / chip 规则（`Memory · off`、`Memory in this chat`、`$3 memories`）。
+            - **并入原 v1.17.1 输入修复**：Android 7 剪贴板主线程 Looper 修复、旧系统读回全选 4096、粘贴兜底校验修正等；保留 v1.17.0 截屏进相册、真实触屏输入、产物清理、清理缓存与全部既有能力。
+            - **覆盖升级**：versionCode 26 / versionName 1.18.0，与 v1.0–v1.17.0 同签名，数据与 API 配置保留。
 
-            ### 最终包实测（Android 7.0 API 24 x86_64 模拟器 1080×1920 + 真实测试 App com.example.inputtest + 本地 mock 8790，测试 Key 非真实 Key）
+            ### 实测（Android 7.0 API 24 x86_64 模拟器 1080×1920 + 本地 mock 8790，测试 Key 非真实 Key）
 
-            - `phone_screenshot`（API 24）：取消授权返回明确原因；批准后保存工作区 119,890 B 与相册同名 PNG，MediaStore `_id=11`，自动登记 workspace + gallery 两条产物。
-            - 设置页「立即截屏」：保存 413,608 B 截图到工作区与相册，弹窗「截屏已保存」列出两条路径与截屏方式。
-            - 真实触屏与输入：`phone_open_app` 打开测试 App；`phone_tap text=请输入文字` → `method=accessibility` 且输入框获焦；`phone_input hint=请输入文字 value=掌上Agent 测试 123` → `method=set_text, verified=true, characters=14, readback=掌上Agent 测试 123`；点击「提交」→ 测试 App「已提交 · 提交 1 次」；坐标 `phone_tap x=540 y=980` → `method=gesture`，测试 App「按钮2 1 次」。
-            - 产物归属：对话 A 写文件 24 B → 覆盖 34 B（2 份备份）；对话 B 独立文件；删除对话 A 确认框「工作区 2 个 117 KB · 相册 1 张 117 KB · 备份 2 份 360 B」，确认后对话 A 产物/相册目录/MediaStore 记录/2 份备份全清，对话 B 文件与备份保留。
-            - 清理缓存：30 KB 1 个文件 → 结果「缓存已清理 已释放 30 KB：临时缓存 1 个文件」，卡片归零，其他数据不变；`clean_storage(cache)` 返回 `freedBytes=20480`。
-            - 清理产物（修复后）：117,394 B 截图工作区 + 相册各一份 → 结果「已释放 229 KB：工作区文件 1 个；相册截图 1 张；改动备份 0 份；已清空 1 条对话的产物记录」；未登记 `用户文件.txt`、对话记录、设置/API Key 保留，截图目录、相册目录与 MediaStore、backups 全清。
-            - 删除当前对话（无产物）：确认后自动新建空对话，设置与未登记文件保留；全流程 logcat 无 FATAL EXCEPTION。
-            - **如实说明**：测试机只有 Android 7.0 API 24 模拟器；Android 11+ 无障碍 `takeScreenshot()` 免授权截屏、Android 10+ MediaStore scoped storage 保存/清理、Android 11+ `ACTION_IME_ENTER` 自动提交仅编译与代码走查；`phone_input` 剪贴板粘贴兜底本次未触发（ACTION_SET_TEXT 一次成功并读回一致）；未构造 FLAG_SECURE 页面；无 vivo 真机，v1.16.1 的 vivo 微信空节点分支本次未回归。详细记录见测试报告。
+            - `rememberdemo` → 审批卡「保存记忆 / 用户喜欢简短回答」→ 允许 → 返回 `ok=true, count=1`；prefs 当前对话写入记忆，另一对话为空；下一轮请求 `sys_has_memory=true`，系统提示词含【当前对话的长期记忆】。
+            - `listmemodemo` → 只读返回 1 条记忆编号、内容与时间；`forgetdemo` → 审批后允许 → `removed=1, count=0`，后续请求不再带记忆块。
+            - 历史副标题显示「6 条消息 · 1月2日 01:25 · 记忆 1 条」；删除确认框显示「这条对话的 1 条长期记忆也会一并删除。」；确认后 prefs 中该记忆文本检索为 0，另一对话 `appenddemo` 保留。
+            - 弹窗手动添加 → chip「记忆 · 1 条」+ toast「已保存记忆（仅当前对话）」；手动删除确认后恢复「记忆 · 未启用」；强杀重启后 chip 仍为「记忆 · 1 条」。
+            - 设置页清空所有对话：确认文案说明会删除每条对话的长期记忆，执行后仅剩默认「新对话」且全部 `memories` 为空。
+            - English 界面：顶栏「Memory · off」、弹窗「Memory in this chat / No memories yet… / Add / DONE」。
+            - 本轮修复：初版记忆 chip 放在横向滚动模式条第 4 个被挤出屏幕，已移到顶栏常驻，重新构建安装后验证可见可点。
+            - **如实说明**：本地离线模型记忆注入、30 条 / 400 字上限、重复 noop、`forget_memory` 无匹配、悬浮面板记忆审批预览为代码走查；`UnreadableEdit` 最后一处旧系统读回修复已并入本版但未单独重跑；测试机仅 Android 7.0 模拟器，无 Android 11+/12 与 vivo 真机。
 
-            - 本安装包由 GitHub Actions 从 v1.17.0 源码包自动构建并签名（与作者发布同一签名证书，可覆盖升级）；因 ZIP 时间戳不同，与本地构建 APK 的 SHA-256 可能不同，以实际下载文件为准。
-            - 完整源码包 `zhangshang-agent-v1.17.0-src.zip` 同时附在本 Release 下方。
-            - 下载页：https://aka.doubaocdn.com/s/yfuNVsbYV8 · 备用 APK 直链：https://aka.doubaocdn.com/s/TuQrIQV3M0 · 源码直链：https://aka.doubaocdn.com/s/3e99YvHyXl · 使用说明：https://aka.doubaocdn.com/s/HIP6AsVlxl · 测试报告：https://aka.doubaocdn.com/s/W4K4rGgTmF
+            - 本安装包由 GitHub Actions 从 v1.18.0 源码包自动构建并签名（与作者发布同一签名证书，可覆盖升级）；因 ZIP 时间戳不同，与本地构建 APK 的 SHA-256 可能不同，以实际下载文件为准。
+            - 完整源码包 `zhangshang-agent-v1.18.0-src.zip` 同时附在本 Release 下方。
+            - 下载页：https://4kd36qa6nxf5f.doubao.link/app/app_17n0h14cnav · 备用 APK 直链：https://aka.doubaocdn.com/s/YPLxcislN3 · 源码直链：https://aka.doubaocdn.com/s/YOcqLgb1Ky · 使用说明：https://aka.doubaocdn.com/s/bRuhbCKiFs · 测试报告：https://aka.doubaocdn.com/s/PuMzLujmjs
           files: |
-            zhangshang-agent-v1.17.0.apk
-            zhangshang-agent-v1.17.0-src.zip
+            zhangshang-agent-v1.18.0.apk
+            zhangshang-agent-v1.18.0-src.zip
           fail_on_unmatched_files: true
