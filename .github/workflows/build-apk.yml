@@ -28,14 +28,14 @@ jobs:
           yes | "$SDKM" --licenses > /dev/null || true
           "$SDKM" "platforms;android-34" "build-tools;34.0.0" > /dev/null
 
-      - name: Download and verify v1.15.0 source package
+      - name: Download and verify v1.16.0 source package
         run: |
-          curl -fL "https://aka.doubaocdn.com/s/iMWTjLrM3N" -o src.zip
-          echo "e7c708a2498d8805edf68eef247b9286a5c8ee4d82bc0e5b138040a763538de6  src.zip" | sha256sum -c -
+          curl -fL "https://aka.doubaocdn.com/s/dmKgShJCdk" -o src.zip
+          echo "b5458c5d90874ca7440bf89b8c61254d25e2fe7214ec3c767f350a7bd6b4a6d3  src.zip" | sha256sum -c -
           mkdir -p zhangshang-agent
           unzip -q src.zip -d zhangshang-agent
           test -f zhangshang-agent/build.sh
-          mv src.zip zhangshang-agent-v1.15.0-src.zip
+          mv src.zip zhangshang-agent-v1.16.0-src.zip
 
       - name: Build APK
         run: |
@@ -43,50 +43,43 @@ jobs:
           sed -i 's|^export JAVA_HOME=.*|export JAVA_HOME="${JAVA_HOME:?}"|' build.sh
           sed -i 's|^SDK=.*|SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME}}"|' build.sh
           chmod +x build.sh
-          ./build.sh "$GITHUB_WORKSPACE/zhangshang-agent-v1.15.0.apk"
-          ls -l "$GITHUB_WORKSPACE/zhangshang-agent-v1.15.0.apk"
+          ./build.sh "$GITHUB_WORKSPACE/zhangshang-agent-v1.16.0.apk"
+          ls -l "$GITHUB_WORKSPACE/zhangshang-agent-v1.16.0.apk"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: zhangshang-agent-v1.15.0-apk
-          path: zhangshang-agent-v1.15.0.apk
+          name: zhangshang-agent-v1.16.0-apk
+          path: zhangshang-agent-v1.16.0.apk
           if-no-files-found: error
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.15.0
-          name: 掌上Agent v1.15.0 · 后台任务不中断 · 402 误报修正
+          tag_name: v1.16.0
+          name: 掌上Agent v1.16.0 · 悬浮窗工作状态 · 真实手机控制
           body: |
-            ## 掌上Agent v1.15.0（Android）
+            ## 掌上Agent v1.16.0（Android）
 
-            v1.15.0 回应「后台启动的时候会断掉，并且告诉我余额不够，但余额其实够」：
+            v1.16.0 回应「在悬浮窗加入模型是否正在工作」与「它还是不能控制手机」：
 
-            - **后台任务不中断**：新增进程级 `AgentHub` 会话中枢与 `TaskKeepAliveService` 前台保活服务。切后台、退出界面或系统销毁 Activity 后任务继续执行，流式内容每 2.5 秒落盘；通知栏显示「AI 正在后台执行任务」并可一键「停止任务」，待审批时通知变为「等待你的允许」，回到 App 恢复完整回复或待审批卡片。
-            - **402 误报修正**：旧版把所有 HTTP 402 一律写成「账户余额不足」。现在改为「服务商拒绝计费请求（402）」，说明 402 不一定代表账户没钱；七牛云额外提示账单 / 资源包 / 请求计量约 15 分钟延迟、资源包是否支持当前模型、API Key 日/月限额。
-            - **七牛 Conatus 到期拦截**：七牛云 Conatus 免费模型活动已于 **2026-12-31 23:59** 结束，继续调用 `qiniu/conatus-free` 会被拒绝（常见 402，即使有余额）。v1.15.0 在发请求前拦截并提示到「设置 → 模型服务 → 查询可用模型」改选付费模型（`deepseek-v3.1 / qwen3-max / glm-4.5`）或换服务商；实测 mock 收到 0 次请求。预设模型已移除 `qiniu/conatus-free`。
-            - **自动重试**：网络抖动 / 429 / 5xx 自动重试最多 2 次（共 3 次请求，间隔 1.5s / 3.5s），可被停止打断；402 默认不重试避免重复扣费。
-            - **覆盖升级**：versionCode 21 / versionName 1.15.0，与 v1.0–v1.14.0 同签名，数据保留。
+            - **悬浮窗实时工作状态**：`AgentHub` 新增全局工作状态（阶段 / 模型 / 步数 / 开始与结束时间 / 摘要），在线与本地模型每步上报；小肥鱼/大肥鱼工作中外圈转起**蓝色工作环**（看视频为绿环、待审批为橙色 `!`）；面板状态卡实时显示「● AI 正在工作 · 正在请求模型 / 思考中 / 正在生成回复 / 等待你的允许 / 正在执行操作… / 模型 xxx · 第 N 步 · 已用 N 秒」，通知栏同步「AI 正在工作：阶段 · 模型 · 已用 N 秒」；「停止任务」可中止对话或自动看视频，结束后显示 `✓ 任务完成` / `■ 已停止` + 用时。
+            - **手机控制链路重做**：记录目标应用 activity 与最近目标屏幕；`phone_open_app` 显式 Component + 优先无障碍服务上下文启动 + 等待最多 6 秒确认前台 + 超时真实报错；`guardOwnForeground` 防误点自家聊天页；手势前后给悬浮窗加/去 `FLAG_NOT_TOUCHABLE`；面板「允许执行」先收起面板再执行；无悬浮球时从对话页批准自动切回目标 App 再执行；`phone_status` 与设置页区分「未开启 / 已勾选但服务未连接 / 已开启」，新增「检测手机控制」只读自检；本地离线模型提示切回在线模型。
+            - **中英双语工作状态**：英文界面实测 `AI is working: Thinking… · mock-agent · Elapsed 3s`、`● AI is working · Generating reply… / Model mock-agent · Step 1 · Elapsed 28s`、`■ Stopped · took 51s / Big Fat Fish is idle`。
+            - **覆盖升级**：versionCode 22 / versionName 1.16.0，与 v1.0–v1.15.0 同签名，数据保留。
 
-            ### 最终包实测（Android 7.0 API 24 x86_64 模拟器）
+            ### 最终包实测（Android 7.0 API 24 x86_64 模拟器 540×960 @240dpi + mock 8770）
 
-            - `t12think`：仅 1 次请求；思考条「已深度思考 · 用时 2.9 秒」，展开显示 reasoning 原文。
-            - `t12retry`：前两次 503、第 3 次成功（counts=3），UI 显示重试成功，用时 7.3 秒，无错误卡。
-            - `t12err402`：仅 1 次请求；错误卡「服务商拒绝计费请求（402）」+ 余额充足也可能 402 的说明 + 重试；七牛服务商附 15 分钟延迟与资源包 / Key 限额提示。
-            - `t12free`：mock 收到 0 次请求；显示 Conatus 活动已于 2026-12-31 23:59 结束并指引改选付费模型 / 换服务商。
-            - `t12bg`：按两次 BACK 退出 Activity、Launcher 在前台、PID 存活、`TaskKeepAliveService isForeground=true`；后台中途 prefs `streaming=True len=440`；最终 `len=960 / error=None / finishReason=stop`；重开显示完整回复。
-            - `t12tool`：退后台后 `toolCall=write_file pending`；重开显示「覆盖已有文件 · 79 B → 105 B」，允许后 mock 记录 `ok:true action:overwritten bytes:105`。
-            - 后台待审批通知显示「掌上Agent · 等待你的允许」；通知栏「停止任务」触发后 prefs `stopped=True len=180 finish=stop err=None`。
-            - 内置服务器退出 Activity 后仍 200；内置浏览器打开 `v115-preview.html` 并执行按钮 JS；查询可用模型列出 4 个模型。
-            - `t12phone`：重启模拟器恢复无障碍绑定后通过（`phone_status` 已连接、`phone_screen` 读出 28 个节点）。
-            - **如实说明**：首次 `t12phone` 遇到模拟器无障碍绑定 `DEAD`（系统设置显示 On、无 App crash），`adb reboot` 后恢复并通过；v1.14.0 的 9 个完整操控场景本轮未全部重跑（相关代码未改）；本地 GGUF 推理本轮未重跑（模拟器模型目录为空）；所有测试由本地 mock 与测试 Key `test-key-ok` 驱动，未使用真实付费 Key；未在真机品牌系统逐台验证。
+            - 覆盖安装成功；开启悬浮窗成功；自检「无障碍已连接，读屏正常，读到 29 个节点」。
+            - 工作状态：通知栏「AI 正在工作：正在生成回复… · mock-agent · 已用 16 秒」；面板蓝环 +「● AI 正在工作 · 正在生成回复… / 模型 mock-agent · 第 1 步 · 已用 35 秒」；点「停止任务」→ 对话「已停止生成」，面板「■ 已停止 · 用时 28 秒 / 大肥鱼空闲中」，按钮置灰。
+            - `t16phone`：面板允许「打开应用 · 设置」→ 前台 `com.android.settings/.Settings`；面板自动弹出「点击屏幕 · 文字 [Wi-Fi]」→ 允许 → 前台 `Settings$WifiSettingsActivity`；读屏 7 个节点（On/ON 开关）；`phone_wait` 0.3 秒命中。
+            - 英文界面：通知栏「AI is working: Thinking… · mock-agent · Elapsed 3s」；面板「● AI is working · Generating reply… / Model mock-agent · Step 1 · Elapsed 28s」；停止后「■ Stopped · took 51s / Big Fat Fish is idle」。
+            - **如实说明**：真机厂商系统（HyperOS / ColorOS / HarmonyOS 等）未逐台验证；`t16badown`（无悬浮球时对话页批准自动切回目标 App）本轮未单独复跑；本地 GGUF 模型未用真实模型复测；全部测试由本地 mock 与测试 Key 驱动，未使用真实 API Key。
 
-            - 本安装包由 GitHub Actions 从 v1.15.0 源码包自动构建并签名（与作者发布同一签名证书，可覆盖升级）；因 ZIP 时间戳不同，与本地构建 APK 的 SHA-256 可能不同，以实际下载文件为准。
-            - 完整源码包 `zhangshang-agent-v1.15.0-src.zip` 同时附在本 Release 下方。
-            - 下载页：https://aka.doubaocdn.com/s/3bhHbVGLvW · 备用 APK 直链：https://aka.doubaocdn.com/s/TDVUDbCveg · 源码直链：https://aka.doubaocdn.com/s/iMWTjLrM3N · 使用说明：https://aka.doubaocdn.com/s/OtdhpwJUyM · 测试报告：https://aka.doubaocdn.com/s/DOFJ2TVJUy
-            - 七牛 Conatus 截止时间依据官方活动页（2026-12-31 23:59），如服务商后续调整以官方页面为准。
+            - 本安装包由 GitHub Actions 从 v1.16.0 源码包自动构建并签名（与作者发布同一签名证书，可覆盖升级）；因 ZIP 时间戳不同，与本地构建 APK 的 SHA-256 可能不同，以实际下载文件为准。
+            - 完整源码包 `zhangshang-agent-v1.16.0-src.zip` 同时附在本 Release 下方。
+            - 下载页：https://aka.doubaocdn.com/s/DB6wUdaz6j · 备用 APK 直链：https://aka.doubaocdn.com/s/lzLvKH6kIJ · 源码直链：https://aka.doubaocdn.com/s/dmKgShJCdk · 使用说明：https://aka.doubaocdn.com/s/7OmxxP5TF5 · 测试报告：https://aka.doubaocdn.com/s/Nc2KdumuLa
           files: |
-            zhangshang-agent-v1.15.0.apk
-            zhangshang-agent-v1.15.0-src.zip
+            zhangshang-agent-v1.16.0.apk
+            zhangshang-agent-v1.16.0-src.zip
           fail_on_unmatched_files: true

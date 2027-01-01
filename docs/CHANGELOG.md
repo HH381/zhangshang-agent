@@ -1,5 +1,41 @@
 # 更新日志
 
+## v1.16.0（2027-01-01）· 悬浮窗工作状态 · 真正手机控制
+
+版本号 1.15.0 → 1.16.0（versionCode 21 → 22），同签名，可直接覆盖升级，数据保留。回应「在悬浮窗加入模型是否正在工作」与「它还是不能控制手机」。
+
+### 新增 / 修复
+
+- **悬浮窗工作状态中枢**：`AgentHub` 新增 `WorkListener / beginWork / workPhase / workTool / endWork / isWorking`，记录阶段、模型、步骤、开始/结束时间、耗时与摘要；`Agent` 每步上报 `request / thinking / writing / retry / preparing / approval / running_tool / tool_done`；`LocalAgent` 上报 `local_loading / local_thinking`。
+- **小肥鱼/大肥鱼工作环**：`FatFishView` 新增 `working` 状态——蓝色旋转工作环、摆动加快、眨眼变勤、无障碍描述「AI 正在工作」；与看视频绿环、待审批橙色 `!` 区分。
+- **面板与通知栏状态**：`OverlayService` 每秒刷新；面板「● AI 正在工作 · 阶段 / 模型 · 第 N 步 · 已用 N 秒」，通知「AI 正在工作：阶段 · 模型 · 已用 N 秒」；停止任务同时中止对话与看视频；结束后显示 `✓ 任务完成` / `■ 已停止` + 用时 8 秒后恢复空闲；新增中英双语工作状态。
+- **手机控制链路**：`PhoneBridge` 记录 launcher activity 与 `lastTargetScreen`；`phone_open_app` 显式 Component + 优先无障碍服务上下文启动 + 等待最多 6 秒确认前台 + 超时真实报错；`guardOwnForeground` 防误点自家聊天页；`phone_tap` 的 `index` 在自家前台先试后台无障碍 `ACTION_CLICK`；手势前后悬浮窗加/去 `FLAG_NOT_TOUCHABLE`；`maybeRestoreTargetScreen` 从对话页批准后切回目标应用；`noteAfterAction` 记录每次手机工具后的前台包名；`selfTest()` 只读自检；`phone_status` 区分「已勾选但服务未连接」。
+- **审批面板**：`OverlayService` 面板「允许执行」改为 `afterTouch 90ms → hidePanel() → ApprovalCenter.decide()`；通知栏审批允许同样先收起面板；无障碍提示可点击打开系统无障碍设置。
+- **对话与设置**：`MainActivity` 设置页区分「未开启 / 已勾选但未连接 / 已开启」，新增「检测手机控制」；本地离线模型遇到手机控制指令直接提示切回在线模型；`Lang` 补齐 v1.16 工作状态、手机控制提示与说明的中英文案。
+- **版本**：`AndroidManifest.xml` versionCode 22 / versionName 1.16.0；`build.sh` 默认输出 `掌上Agent-v1.16.0.apk`；新增 `test/mock_llm_v1160.py`（端口 8770：`t16work / t16quick / t16phone / t16badown`）。
+
+### 验证（最终包 · Android 7.0 API 24 x86_64 模拟器 540×960 @240dpi + mock 8770）
+
+| 测试项 | 结果 |
+|---|---|
+| 覆盖安装 / 启动 | 通过：`adb install -r 掌上Agent-v1.16.0.apk` Success；versionCode 22 / 1.16.0；设置与无障碍保留并自动重连 |
+| 开启悬浮窗 | 通过：设置页点「开启」→ 大肥鱼悬浮球出现，前台服务通知出现 |
+| 手机控制自检 | 通过：「无障碍已连接，读屏正常：当前 com.zhangshang.agent（掌上Agent），读到 29 个节点，可执行点击 / 长按 / 输入 / 滑动。」 |
+| 工作状态（中文） | 通过：通知栏「AI 正在工作：正在生成回复… · mock-agent · 已用 16 秒」；面板蓝环 +「● AI 正在工作 · 正在生成回复… / 模型 mock-agent · 第 1 步 · 已用 35 秒」 |
+| 停止任务与结束状态 | 通过：面板点「停止任务」→ 对话「已停止生成」，面板「■ 已停止 · 用时 28 秒 / 大肥鱼空闲中」，按钮置灰；完成后通知曾显示「✓ 任务完成 · 已用 1 秒」 |
+| 审批显示在小浮窗 | 通过：`t16phone` 申请「打开应用 · 设置」时小鱼橙 `!`，面板「AI 请求你的允许 · 待确认」、包名 `com.android.settings`、拒绝 / 允许执行 |
+| 真实手机控制 `t16phone` | 通过：允许后前台 `com.android.settings/.Settings`；自动弹出第二步「点击屏幕 · 文字 [Wi-Fi]」→ 允许 → 前台 `Settings$WifiSettingsActivity`；读屏 7 个节点（On/ON 开关）；`phone_wait` 0.3 秒命中 |
+| 手势穿透 | 通过：面板部分遮挡 Wi-Fi 行时允许，面板先收起，无障碍点击命中并进入 Wi-Fi 设置页 |
+| 英文工作状态（最终包） | 通过：通知栏「AI is working: Thinking… · mock-agent · Elapsed 3s」；面板「● AI is working · Generating reply… / Model mock-agent · Step 1 · Elapsed 28s」；停止后「■ Stopped · took 51s / Big Fat Fish is idle」 |
+
+- 如实说明：真机厂商系统（HyperOS / ColorOS / OriginOS / HarmonyOS 等）未逐台验证；`t16badown`（无悬浮球时对话页批准后自动切回目标 App 再点击）本轮未单独复跑；本地 GGUF 模型本轮未下载复测；全部测试由本地 mock 与测试 Key `test-key-ok-123456` 驱动，未使用真实 API Key。
+
+### 包体
+
+- 安装包：`掌上Agent-v1.16.0.apk`，8,572,568 字节，SHA-256 `f1b42cbd649e85186817c72345ec95dfc7ccb17f190295a173adf14abe9aecb4`，versionCode 22 / versionName 1.16.0。
+- 源码包：`掌上Agent-v1.16.0-源码.zip`，3,455,618 字节，SHA-256 `b5458c5d90874ca7440bf89b8c61254d25e2fe7214ec3c767f350a7bd6b4a6d3`（含 keystore）。
+- 下载页：https://aka.doubaocdn.com/s/DB6wUdaz6j · APK 直链：https://aka.doubaocdn.com/s/lzLvKH6kIJ · 源码直链：https://aka.doubaocdn.com/s/dmKgShJCdk · 测试报告：https://aka.doubaocdn.com/s/Nc2KdumuLa · 使用说明：https://aka.doubaocdn.com/s/7OmxxP5TF5
+
 ## v1.15.0（2027-01-01）· 后台任务不中断 · 402 误报修正
 
 版本号 1.14.0 → 1.15.0（versionCode 20 → 21），同签名，可直接覆盖升级，数据保留。回应「后台启动的时候会断掉，并且告诉我余额不够，但余额其实够」。
@@ -11,20 +47,16 @@
 
 ### 新增
 
-- `AgentHub.java`：进程级会话中枢，持有 `chats / Agent / LocalAgent`；静态 `PROXY` Host 把流式回调转发给当前 Activity，Activity 不在时自动 `persist()`（后台流式每 2.5 秒落盘一次）；任务结束自动停止保活服务。
-- `TaskKeepAliveService.java`：前台保活服务（通道 `zs_task_keepalive`，通知 ID `0x5A02`，动作 `com.zhangshang.agent.action.STOP_TASK`）。通知「掌上Agent · 后台任务 / AI 正在后台执行任务，点按回到对话」+「停止任务」；点击通知打开对话；**待审批时通知更新为「掌上Agent · 等待你的允许 / AI 申请执行操作，点按回到对话允许或拒绝」**。
+- `AgentHub.java`：进程级会话中枢，持有 `chats / Agent / LocalAgent`；Activity 不在时自动 `persist()`（后台流式每 2.5 秒落盘一次）；任务结束自动停止保活服务。
+- `TaskKeepAliveService.java`：前台保活服务（通道 `zs_task_keepalive`，通知 ID `0x5A02`，动作 `STOP_TASK`）。通知「掌上Agent · 后台任务 / AI 正在后台执行任务，点按回到对话」+「停止任务」；待审批时通知更新为「掌上Agent · 等待你的允许」。
 - `test/mock_llm_v1150.py`：本地 mock（端口 8769）：`t12think / t12retry / t12err402 / t12free / t12bg / t12tool / t12phone` 与 `/v1/models`。
 
 ### 修改
 
-- `MainActivity.java`：`onCreate` 用 `AgentHub.attach(this, fs)` 后取共享会话；内置服务器运行中则复用端口；`onDestroy` 只 `AgentHub.detach(this)`，不再 abort agent、不再停内置服务器；对话任务启动成功后 `TaskKeepAliveService.start(this)`。
-- `Agent.java`：发请求前拦截任何模型名含 `conatus-free` 的配置并给出到期说明；`NET_MAX_RETRIES=2` 自动重试（最多 3 次请求，间隔 1.5s / 3.5s，可被停止打断，重试前清空临时内容避免重复拼接）；402 改通用说明，七牛另附 15 分钟延迟 / 资源包 / Key 限额提示；402 默认不重试。
-- `NetClient.java`：`Listener` 新增带默认实现的 `onError(httpCode, message, retryable)`；新增 `ApiException`；`friendlyHttp(402)` 改为「服务商拒绝计费请求（402）」；429 区分额度不足 / 限频；HTTP 错误与 SSE / 非流式 error 统一结构化。
-- `LocalAgent.java`：`host` 改为 `volatile` 并新增 `setHost()`。
+- `MainActivity.java`：`onDestroy` 只 `AgentHub.detach(this)`，不再 abort agent、不再停内置服务器；对话任务启动后 `TaskKeepAliveService.start(this)`。
+- `Agent.java` / `NetClient.java`：发请求前拦截 `conatus-free` 并给出到期说明；HTTP 402 改「服务商拒绝计费请求（402）」并附七牛 15 分钟延迟 / 资源包 / Key 限额提示；402 默认不重试；网络错误 / 429 / 5xx 自动重试最多 2 次（共 3 次请求）。
 - `Data.java`：七牛预设移除 `qiniu/conatus-free`，改为 `deepseek-v3.1 / qwen3-max / glm-4.5`。
-- `Lang.java`：402 新文案、后台通知、等待允许、Conatus 到期说明等中英文案。
-- `AndroidManifest.xml`：versionCode 21 / versionName 1.15.0；`MainActivity` 改 `singleTop`；注册 `TaskKeepAliveService`（exported=false、`foregroundServiceType="specialUse"`、`stopWithTask="false"`、special use property）。
-- `build.sh`：默认输出 `掌上Agent-v1.15.0.apk`。
+- `Lang.java` / `AndroidManifest.xml` / `build.sh`：补齐中英文案；versionCode 21 / versionName 1.15.0；默认输出 `掌上Agent-v1.15.0.apk`。
 
 ### 验证（最终包 · Android 7.0 API 24 x86_64 模拟器 540×960）
 
@@ -32,23 +64,17 @@
 |---|---|
 | 覆盖安装 / 启动 / 设置保留 | 通过：`adb install -r` Success，进程存活 |
 | 查询可用模型 | 通过：GET `/v1/models` 200，弹层列出 4 个模型并可搜索选择 |
-| 思考过程 `t12think` | 通过：仅 1 次请求；「已深度思考 · 用时 2.9 秒（点击展开）」，展开显示 reasoning 原文 |
-| 503 自动重试 `t12retry` | 通过：前两次 503、第 3 次成功（counts=3）；UI 显示重试成功，用时 7.3 秒，无错误卡 |
-| 402 说明 `t12err402` | 通过：仅 1 次请求；「服务商拒绝计费请求（402）」+「402 不一定代表账户没钱」；七牛服务商附 15 分钟延迟 / 资源包 / Key 限额提示 |
-| Conatus 到期拦截 `t12free` | 通过：mock 收到 0 次请求；显示活动已于 2026-12-31 23:59 结束、常见 402（即使有余额），并指引到设置查询可用模型改选付费模型或换服务商 |
-| 切后台续跑 `t12bg` | 通过：按两次 BACK 退出 Activity（destroy），Launcher 在前台、PID 存活、`TaskKeepAliveService isForeground=true`；中途 prefs `streaming=True len=440`；最终 `len=960 / error=None / finishReason=stop`；重开显示完整回复 |
-| 后台审批恢复 `t12tool` | 通过：退后台后 `toolCall=write_file pending`；重开显示「覆盖已有文件 · 79 B → 105 B」，允许后 mock 记录 `ok:true action:overwritten bytes:105` |
-| 后台待审批通知 | 通过：通知栏显示「掌上Agent · 等待你的允许 / AI 申请执行操作，点按回到对话允许或拒绝」，保留「停止任务」 |
-| 通知栏「停止任务」 | 通过：流式期间触发 `STOP_TASK`：服务停止、无 done 日志；prefs `stopped=True len=180 finish=stop err=None` |
-| 内置服务器 | 通过：监听 `127.0.0.1:8080`；退出 Activity 后 PID 存活、GET `/` 仍 200 / 2269B；GET 工作区文件 200 |
-| 内置浏览器 / HTML 预览 | 通过：打开 `v115-preview.html` 渲染成功；点页面按钮后 JS 生效，文字变为「按钮点击成功」 |
-| 文件页 / 最近改动 | 通过：服务器运行中、文件列表、最近改动 2 条并带撤销按钮 |
-| 手机控制 `t12phone` | 通过（重启模拟器恢复无障碍绑定后）：`phone_status` 已连接 / 前台应用 / 540×888 / 操作列表完整；`phone_screen` 读出 28 个可见节点 |
+| 思考过程 `t12think` | 通过：仅 1 次请求；「已深度思考 · 用时 2.9 秒（点击展开）」 |
+| 503 自动重试 `t12retry` | 通过：前两次 503、第 3 次成功（counts=3）；UI 显示重试成功，用时 7.3 秒 |
+| 402 说明 `t12err402` | 通过：仅 1 次请求；「服务商拒绝计费请求（402）」+「402 不一定代表账户没钱」；七牛附 15 分钟延迟提示 |
+| Conatus 到期拦截 `t12free` | 通过：mock 收到 0 次请求；直接提示活动已结束并指引改选付费模型或换服务商 |
+| 切后台续跑 `t12bg` | 通过：退出 Activity 后 PID 存活、保活服务前台；最终 `len=960 / error=None / finishReason=stop`；重开显示完整回复 |
+| 后台审批恢复 `t12tool` | 通过：退后台后 `toolCall=write_file pending`；重开允许后 mock 记录 `ok:true action:overwritten bytes:105` |
+| 后台待审批通知 / 停止任务 | 通过：通知显示「等待你的允许」；流式期间触发 `STOP_TASK` 后 `stopped=True len=180` |
+| 内置服务器 / 浏览器 / HTML 预览 | 通过：退出 Activity 后仍 200；HTML 按钮 JS 生效；文件页最近改动 2 条可撤销 |
+| 手机控制 `t12phone` | 通过（重启模拟器恢复无障碍绑定后）：`phone_status` 已连接；`phone_screen` 读出 28 个可见节点 |
 
-- 如实说明：首次 `t12phone` 时模拟器无障碍绑定为 `DEAD`（系统设置页显示 On、`dumpsys accessibility` 的 services 为空、本 App 无 crash），判断为多次覆盖安装 / 强停后的 Android 7.0 模拟器系统状态；`adb reboot` 后无障碍自动重连并通过。
-- v1.14.0 的 9 个完整操控场景本轮未全部重跑（`PhoneBridge.java / Tools.java / AgentAccessibilityService.java` 未改动）；本地 GGUF 推理本轮未重跑（多次重置后模拟器模型目录为空，本地推理代码未改）。
-- 所有测试由本地 mock 与测试 Key `test-key-ok` 驱动，未使用真实付费 Key；未在真机品牌系统逐台验证。
-- 七牛 Conatus 截止时间依据官方活动页（2026-12-31 23:59），如服务商后续调整以官方页面为准。
+- 如实说明：首次 `t12phone` 遇到模拟器无障碍绑定 `DEAD`，`adb reboot` 后恢复并通过；v1.14.0 的 9 个完整操控场景本轮未全部重跑；本地 GGUF 推理本轮未重跑；所有测试由本地 mock 与测试 Key 驱动。
 
 ### 包体
 
@@ -58,41 +84,7 @@
 
 ## v1.14.0（2027-01-01）· 真实手机操控：点击 · 长按 · 输入 · 滑动 · 多任务
 
-版本号 1.13.1 → 1.14.0（versionCode 19 → 20），同签名，可直接覆盖升级，数据保留。回应「加入它能点击东西，并且能实现真正的操控」：AI 不再只是聊天、看屏幕或假装点击，而是**经用户点「允许执行」后真实操作手机**，并在操作后读屏或等待验证。
-
-### 新增工具
-
-- `phone_screen`（只读）：当前应用、屏幕尺寸、最多 120 个节点；节点带 `[可点击][输入框][已勾选][已聚焦][已禁用][密码框][可长按]`、文字/描述/提示、中心坐标、边距与 `#编号`。
-- `phone_wait`（只读）：按 `seconds` 等待，或按 `text` / `app` + `timeout` 轮询等待文字出现 / App 到前台；超时返回普通提示。
-- `phone_open_app`：按应用名打开，等目标包到前台后返回 `foreground`。
-- `phone_tap`：按文字（NFKC + 去空格/连字符/破折号/下划线归一化）、`index` 或 `x+y` 点击；优先无障碍 `ACTION_CLICK`，不可点击时回退手势坐标；先在目标 App / 上次节点 / 其他无障碍窗口找目标。
-- `phone_long_press`：按 `index / text / x+y` 长按，`duration` 300–3000ms（默认 650ms）。
-- `phone_input`：`value` 为内容；默认已聚焦/首个输入框，可用 `index / hint` 定位；`append=true` 追加、`submit=true` 提交（Android 11+ 用 `ACTION_IME_ENTER`，旧系统明确提示）；`ACTION_SET_TEXT` 失败用剪贴板 `ACTION_PASTE` 兜底；拒绝密码框。
-- `phone_swipe`：支持 `direction` 上下左右（`times` 1–10）或 `x1/y1/x2/y2` 精确滑动 + `duration`（50–3000ms）。
-- `phone_recents` / `phone_notifications`：打开最近任务 / 拉下通知栏。
-- 新增内置 Skill「手机操控」（`sk_phone_control`），更新系统提示词与自动看视频 Skill。
-
-### 审批与恢复
-
-- 只有 `phone_status / phone_screen / phone_wait` 为只读无需批准；所有会改动屏幕或输入的操作先弹审批，对话页 / 小肥鱼悬浮面板 / 通知栏任一允许或拒绝均同步生效。
-- `prepareForAction()` + `maybeRestoreTargetScreen()`：若无悬浮球且审批卡在对话页，用户点允许后自动把上次读屏的 App 切回前台并刷新节点再执行，避免在聊天记录上误点。
-- 无障碍配置开启 `flagRetrieveInteractiveWindows`；`AgentAccessibilityService` 记录 `TYPE_WINDOW_STATE_CHANGED` 的包名到 `PhoneBridge.noteForeground`。
-
-### 修复
-
-1. **系统设置里点不到 `Wi-Fi`（高）**：系统文字是 `Wi‑Fi`（U+2011 非断行连字符），请求是 ASCII 连字符；新增 `normKey()` NFKC + 去空格/连字符/破折号/下划线后匹配。实测成功打开 Wi‑Fi 设置页。
-2. **无悬浮球时在对话页允许后仍点不到上方 App 的控件（高）**：审批后 App 回到前台，无障碍根节点变成聊天界面；现在恢复目标 App 到前台、刷新节点，并在目标 App / 上次节点 / 其他窗口查找，支持后台 `ACTION_CLICK`。最终包关闭悬浮球实测通过。
-3. **新审批卡被输入栏挡住，看不到「允许执行」（中）**：`scrollToBottom()` 增加 `OnGlobalLayoutListener` + 120ms 延迟补滚，等新卡片布局完成后再滚到底。最终包实测无需手动滚动即可看到完整卡片与允许按钮。
-4. **输入文字 / 追加 / 提交兼容性（中）**：`ACTION_SET_TEXT` + 剪贴板兜底、自动聚焦、输入框定位、密码框检查、`append` / `submit`。实测输入 `bluetooth` 再追加 ` x` 显示 `bluetooth x`。
-5. **新工具中英文与设置页说明缺失（低）**：`Lang.java` 新增 `长按屏幕 / 输入文字 / 最近任务 / 通知栏 / 等待屏幕响应 / 手机操控` 与两段说明翻译；设置页更新无障碍副标题并新增「真实操控」说明段。
-
-### 验证
-
-- Android 7.0（API 24）x86_64 模拟器 540×960，本地 mock `test/mock_llm_v1140.py 8768` 驱动 9 个场景全部通过（`t11tap / t11index / t11coord / t11input / t11long / t11swipe / t11recents / t11wait / t11bad`）。
-- 覆盖安装 v1.13.1 → v1.14.0 保留设置与聊天记录；versionCode 20 / versionName 1.14.0；签名证书 SHA-256 `262a70ee…60bbf` 与旧版一致。
-- 如实说明：操控只在 Android 7.0 API 24 x86_64 模拟器验证，未在真实品牌手机逐台测试；测试由 mock LLM 驱动，未使用真实 API Key；`submit` 在 Android 7–10 返回明确提示；密码框 / 验证码输入被拒绝。
-
-### 包体
+版本号 1.13.1 → 1.14.0（versionCode 19 → 20），同签名。回应「加入它能点击东西，并且能实现真正的操控」：`phone_screen / phone_wait / phone_open_app / phone_tap / phone_long_press / phone_input / phone_swipe / phone_recents / phone_notifications` 等工具经允许后真实操作，并修复 `Wi‑Fi` 非断行连字符匹配、审批卡被输入栏挡住、输入 / 追加 / 提交兼容性与中英文案。9 个场景全部通过（`t11tap / t11index / t11coord / t11input / t11long / t11swipe / t11recents / t11wait / t11bad`）。
 
 - 安装包：`掌上Agent-v1.14.0.apk`，8,556,184 字节，SHA-256 `6756234a527668b97344fbbcd17125dcb3e6bc2049bf413736f52be0982d6a96`，versionCode 20 / versionName 1.14.0。
 - 源码包：`掌上Agent-v1.14.0-源码.zip`，3,421,853 字节，SHA-256 `aa1794fc704e619bcd6a49100ccab8af0bfc60ffe61466fdd91e3448b7402083`。
