@@ -28,13 +28,13 @@ jobs:
           yes | "$SDKM" --licenses > /dev/null || true
           "$SDKM" "platforms;android-34" "build-tools;34.0.0" > /dev/null
 
-      - name: Download and verify v1.11.2 source package
+      - name: Download and verify v1.12.0 source package
         run: |
-          curl -fL "https://aka.doubaocdn.com/s/KydiqCFivU" -o src.zip
-          echo "254e10643088ee69aaf14a46a332e5bdd24c0f44a463ef272e0db28dc7e7f5b1  src.zip" | sha256sum -c -
+          curl -fL "https://aka.doubaocdn.com/s/muJwwRvul7" -o src.zip
+          echo "a87658c43f2b8ce4c97839bf97b6f0dc4f8476ea979364378d4febd936255868  src.zip" | sha256sum -c -
           unzip -q src.zip
           test -f zhangshang-agent/build.sh
-          mv src.zip zhangshang-agent-v1.11.2-src.zip
+          mv src.zip zhangshang-agent-v1.12.0-src.zip
 
       - name: Build APK
         run: |
@@ -42,40 +42,38 @@ jobs:
           sed -i 's|^export JAVA_HOME=.*|export JAVA_HOME="${JAVA_HOME:?}"|' build.sh
           sed -i 's|^SDK=.*|SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME}}"|' build.sh
           chmod +x build.sh
-          ./build.sh "$GITHUB_WORKSPACE/zhangshang-agent-v1.11.2.apk"
-          ls -l "$GITHUB_WORKSPACE/zhangshang-agent-v1.11.2.apk"
+          ./build.sh "$GITHUB_WORKSPACE/zhangshang-agent-v1.12.0.apk"
+          ls -l "$GITHUB_WORKSPACE/zhangshang-agent-v1.12.0.apk"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: zhangshang-agent-v1.11.2-apk
-          path: zhangshang-agent-v1.11.2.apk
+          name: zhangshang-agent-v1.12.0-apk
+          path: zhangshang-agent-v1.12.0.apk
           if-no-files-found: error
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.11.2
-          name: 掌上Agent v1.11.2 · AI 请求允许：小肥鱼面板与通知栏直接审批
+          tag_name: v1.12.0
+          name: 掌上Agent v1.12.0 · 控制中心：状态自检 · 快照回滚 · 预设与规则
           body: |
-            ## 掌上Agent v1.11.2（Android）
+            ## 掌上Agent v1.12.0（Android）
 
-            纯原生安卓 AI 智能体。v1.11.2 新增「AI 请求允许」全入口：不打开 App，在小肥鱼悬浮面板和通知栏也能直接允许或拒绝 AI 的请求。
+            纯原生安卓 AI 智能体。v1.12.0 借鉴 dsh-purge 的工程化设计（不接入其绕过安全限制的「破甲 / 去宿主指纹」部分），在设置页新增**控制中心**：状态自检 · 快照回滚 · 预设与规则。
 
-            - **下载即装**：下载下方 `zhangshang-agent-v1.11.2.apk`，Android 7.0+ 直接安装
-            - 版本 `1.11.2`（versionCode 16）· 包名 `com.zhangshang.agent` · arm64-v8a / x86_64 · 与 v1.0–v1.11.1 同签名，可覆盖升级、数据保留
-            - **小肥鱼橙色「!」角标**：AI 需要你允许时，悬浮鱼右上角出现脉冲橙色「!」，无障碍描述变为「AI 请求等待你的允许」
-            - **悬浮面板审批卡**：头部下方显示 AI 请求（标题、待确认 / 处理中徽标、`操作 · 目标`、文件大小 / 行变更或 shell 超时 / 工作目录 / 命令详情、提示、「拒绝 / 允许执行」按钮），状态卡同步等待文案
-            - **通知栏直接审批**：高优先级通知 `zs_approval`（标题「AI 请求你的允许」、摘要与详情、「拒绝 / 允许执行」两个 action，点正文回对话）；常驻通知同步提示「AI 请求允许：操作 · 点开小肥鱼查看」
-            - **其他 App 自动弹面板**：请求到达时若对话页不可见且面板未展开，面板自动弹出；允许 / 拒绝 / 停止后自动收起；手动打开的面板不自动收起
-            - **统一 `ApprovalCenter`**：对话卡 / 面板 / 通知栏任意入口决策后其余入口同步清除，不会重复执行；处理中禁用按钮；停止任务清空请求并同步收起浮窗与通知
-            - **实测发现并修复**：悬浮面板「回到对话」按钮第二次点不动（`afterTouch()` 未恢复 `clickable`）；英文审批面板 / 通知中文混排、标题被 Pending 截断、`${1}` 显示字面量；补齐 16 个工具名与 13 条详情翻译规则，英文标题改为 `AI asks for permission`
-            - **实测（Android 7.0 API 24 x86_64 模拟器，540×960、240dpi，TCG 无硬件加速，14 项通过）**：元数据 / 签名、对话页待审批 + 鱼角标 + 高优先级通知、桌面面板允许写入 59 B、其他 App 自动弹面板允许写入 64 B 并收起、面板拒绝 shell、通知栏允许 / 拒绝、连续两次审批（应用内允许 + 通知栏拒绝）、等待审批时停止、中英文切换、英文自动面板 + 通知 + Allow、`回到对话` 连点、最终包应用内允许清除、最终包中文面板拒绝、稳定性；全程无本 App FATAL / ANR
-            - 如实说明：只在 Android 7.0 API 24 x86_64 模拟器验证，未在 ARM 真机与 Android 8–15 真机回归；`POST_NOTIFICATIONS`（Android 13+）与 Android 12+ 通知 action 样式未真机复测；审批请求仅存进程内，进程被杀后消失；自动弹面板与高优先级 heads-up 约 5 秒重叠；英文对话页旧动态工具卡文案可能残留中文；Mock 只使用 `test-key-ok`，未连接真实第三方 API
-            - 本安装包由 GitHub Actions 从 v1.11.2 源码包自动构建并签名（与作者发布同一签名证书，可覆盖升级）
-            - 完整源码包 `zhangshang-agent-v1.11.2-src.zip` 同时附在本 Release 下方
-            - 下载页：https://aka.doubaocdn.com/s/soW8z9KkNZ · 备用 APK 直链：https://aka.doubaocdn.com/s/zLPpKrpFqe · 使用说明：https://aka.doubaocdn.com/s/KFOLw0CEuy · 测试报告：https://aka.doubaocdn.com/s/yGmbcnkTy9
+            - **下载即装**：下载下方 `zhangshang-agent-v1.12.0.apk`，Android 7.0+ 直接安装
+            - 版本 `1.12.0`（versionCode 17）· 包名 `com.zhangshang.agent` · arm64-v8a / x86_64 · 与 v1.0–v1.11.2 同签名，可覆盖升级、数据保留
+            - **状态自检（8 层）**：工作区实际写探针、在线模型 / API Key、本地模型引擎、内置服务器、小肥鱼悬浮窗、无障碍、通知、最近快照；总览 + 一键复制脱敏诊断（绝不含 API Key），中英文均本地化
+            - **快照回滚**：手动完整快照 = 配置 + 工作区（上限 25 MB / 600 文件 / 深度 32）；保存设置、切换专家 / 技能、保存 / 删除预设、保存规则、应用预设、恢复前自动建快照；一键恢复并先存「恢复前自动快照」，支持删除；最多 20 份、最近动作 40 条
+            - **预设与规则**：5 个内置预设（日常助手 / 编程开发 / 文档办公 / 学习辅导 / 手机自动化）；可把当前专家 / 技能 / 规则 / 思考模式 / 步数存为自定义预设并一键切换；规则保存在本机并注入系统提示词
+            - **实测发现并修复**：① 20 份上限下恢复最旧快照被自动快照挤出上限并删掉 → `protectId` 保护目标，凑满 20 份实测恢复成功；② 预设前快照徽标「手动」→ 自动；③ 英文 `1 items` 与嵌套事件混排 → 单数规则 + 递归 `Lang.tEvent()`；④ 打开控制中心先保存设置、清 `fbEntries`；⑤ 异步快照按钮加 `WORKING` 防连点；⑥ 英文对话底栏 / 思考标题中英混排 → `took 1.6s`、`Deep thinking done · took 993 ms (tap to expand)`
+            - **实测（Android 7.0 API 24 x86_64 模拟器，540×960、240dpi，TCG 无硬件加速，11 项通过）**：覆盖安装 / 元数据 / 签名、控制中心入口与 8 层自检、完整快照创建与工作区恢复、20 份上限恢复最旧边界、快照删除 UI、应用「编程开发」预设与恢复、规则保存与自定义预设保存 / 删除、英文 / 中文控制中心、Mock 在线模型拉取（9 个）与 `deepseek-r2` 对话回归、中英切换、稳定性（无本 App FATAL / ANR）
+            - 如实说明：只在 Android 7.0 API 24 x86_64 模拟器验证，未在 ARM 真机与 Android 8–15 回归；在线模型只用本地 Mock 与 `test-key-ok`，未连接真实第三方 API；本轮未重新下载本地 GGUF 模型或重跑本地推理；快照在 App 私有目录，卸载会清除、不做云同步；英文旧动态文案可能仍回退中文
+            - 本安装包由 GitHub Actions 从 v1.12.0 源码包自动构建并签名（与作者发布同一签名证书，可覆盖升级）
+            - 完整源码包 `zhangshang-agent-v1.12.0-src.zip` 同时附在本 Release 下方
+            - 下载页：https://aka.doubaocdn.com/s/o3sPO4QEGK · 备用 APK 直链：https://aka.doubaocdn.com/s/lsstAuUgHt · 使用说明：https://aka.doubaocdn.com/s/VtpqcrTduV · 测试报告：https://aka.doubaocdn.com/s/BD5Qy6J4Ln
           files: |
-            zhangshang-agent-v1.11.2.apk
-            zhangshang-agent-v1.11.2-src.zip
+            zhangshang-agent-v1.12.0.apk
+            zhangshang-agent-v1.12.0-src.zip
           fail_on_unmatched_files: true
