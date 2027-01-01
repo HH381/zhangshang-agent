@@ -28,14 +28,14 @@ jobs:
           yes | "$SDKM" --licenses > /dev/null || true
           "$SDKM" "platforms;android-34" "build-tools;34.0.0" > /dev/null
 
-      - name: Download and verify v1.16.0 source package
+      - name: Download and verify v1.16.1 source package
         run: |
-          curl -fL "https://aka.doubaocdn.com/s/dmKgShJCdk" -o src.zip
-          echo "b5458c5d90874ca7440bf89b8c61254d25e2fe7214ec3c767f350a7bd6b4a6d3  src.zip" | sha256sum -c -
+          curl -fL "https://aka.doubaocdn.com/s/Zq0A29mtnI" -o src.zip
+          echo "e6efb5d9bc3945b715d8a48313af7ebc9528ca11a7525ad2b70351c05307b8cf  src.zip" | sha256sum -c -
           mkdir -p zhangshang-agent
           unzip -q src.zip -d zhangshang-agent
           test -f zhangshang-agent/build.sh
-          mv src.zip zhangshang-agent-v1.16.0-src.zip
+          mv src.zip zhangshang-agent-v1.16.1-src.zip
 
       - name: Build APK
         run: |
@@ -43,43 +43,46 @@ jobs:
           sed -i 's|^export JAVA_HOME=.*|export JAVA_HOME="${JAVA_HOME:?}"|' build.sh
           sed -i 's|^SDK=.*|SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME}}"|' build.sh
           chmod +x build.sh
-          ./build.sh "$GITHUB_WORKSPACE/zhangshang-agent-v1.16.0.apk"
-          ls -l "$GITHUB_WORKSPACE/zhangshang-agent-v1.16.0.apk"
+          ./build.sh "$GITHUB_WORKSPACE/zhangshang-agent-v1.16.1.apk"
+          ls -l "$GITHUB_WORKSPACE/zhangshang-agent-v1.16.1.apk"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: zhangshang-agent-v1.16.0-apk
-          path: zhangshang-agent-v1.16.0.apk
+          name: zhangshang-agent-v1.16.1-apk
+          path: zhangshang-agent-v1.16.1.apk
           if-no-files-found: error
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.16.0
-          name: 掌上Agent v1.16.0 · 悬浮窗工作状态 · 真实手机控制
+          tag_name: v1.16.1
+          name: 掌上Agent v1.16.1 · vivo 微信空节点兼容 · 读屏诊断与自动截屏
           body: |
-            ## 掌上Agent v1.16.0（Android）
+            ## 掌上Agent v1.16.1（Android）
 
-            v1.16.0 回应「在悬浮窗加入模型是否正在工作」与「它还是不能控制手机」：
+            v1.16.1 专项修复「vivo V1986A / Android 12 上微信前台时 `phone_screen` 持续返回可见节点 0 个，桌面能读 44/70 个节点，且 AI 无截屏能力」。
 
-            - **悬浮窗实时工作状态**：`AgentHub` 新增全局工作状态（阶段 / 模型 / 步数 / 开始与结束时间 / 摘要），在线与本地模型每步上报；小肥鱼/大肥鱼工作中外圈转起**蓝色工作环**（看视频为绿环、待审批为橙色 `!`）；面板状态卡实时显示「● AI 正在工作 · 正在请求模型 / 思考中 / 正在生成回复 / 等待你的允许 / 正在执行操作… / 模型 xxx · 第 N 步 · 已用 N 秒」，通知栏同步「AI 正在工作：阶段 · 模型 · 已用 N 秒」；「停止任务」可中止对话或自动看视频，结束后显示 `✓ 任务完成` / `■ 已停止` + 用时。
-            - **手机控制链路重做**：记录目标应用 activity 与最近目标屏幕；`phone_open_app` 显式 Component + 优先无障碍服务上下文启动 + 等待最多 6 秒确认前台 + 超时真实报错；`guardOwnForeground` 防误点自家聊天页；手势前后给悬浮窗加/去 `FLAG_NOT_TOUCHABLE`；面板「允许执行」先收起面板再执行；无悬浮球时从对话页批准自动切回目标 App 再执行；`phone_status` 与设置页区分「未开启 / 已勾选但服务未连接 / 已开启」，新增「检测手机控制」只读自检；本地离线模型提示切回在线模型。
-            - **中英双语工作状态**：英文界面实测 `AI is working: Thinking… · mock-agent · Elapsed 3s`、`● AI is working · Generating reply… / Model mock-agent · Step 1 · Elapsed 28s`、`■ Stopped · took 51s / Big Fat Fish is idle`。
-            - **覆盖升级**：versionCode 22 / versionName 1.16.0，与 v1.0–v1.15.0 同签名，数据保留。
+            - **根因**：vivo OriginOS 部分版本 + 微信对第三方无障碍服务返回空壳节点树（公开案例 droidrun/mobilerun-portal #142、GKD #1306；TalkBack 仍可读完整树）；旧代码只读主窗口并严格过滤 `isVisibleToUser`，无多窗口合并、兼容读取、空树诊断和截屏兜底。
+            - **五层读取链**：严格主窗口 → 忽略可见性标记的兼容读取（屏幕范围校验）→ `getWindows()` 同包应用窗口合并 → 仅微信空树临时触摸探索探测 650ms（`finally` 立即恢复原 flags）→ 完整诊断并自动截屏；深度上限 48，最多 1800 节点。
+            - **0 节点诊断**：`phone_screen` 输出主窗口包名/类/子节点/区域、遍历/可见/带文字数、可交互窗口数与窗口明细、vivo/微信兼容提示、截图路径或失败原因、坐标点击建议。
+            - **新增只读 `phone_screenshot`**：Android 11+ 通过 `AccessibilityService.takeScreenshot()` 保存 PNG 到 `/工作区/屏幕截图/screen_yyyyMMdd_HHmmss.png`；Android 7 及以下明确返回不支持；失败返回错误码与防截屏提示；`phone_screen` 0 节点时自动截屏兜底。
+            - **提示与 Skill 更新**：0 节点最多重试 2 次，不编造屏幕内容；看诊断/截图后由用户告知坐标，再用 `phone_tap x,y`；`phone_status` 列出 `phone_screenshot`。
+            - **覆盖升级**：versionCode 23 / versionName 1.16.1，与 v1.0–v1.16.0 同签名，数据保留。
 
-            ### 最终包实测（Android 7.0 API 24 x86_64 模拟器 540×960 @240dpi + mock 8770）
+            ### 最终包实测（Android 7.0 API 24 x86_64 模拟器 540×960 @240dpi + 仿微信空节点测试应用 + mock 8770）
 
-            - 覆盖安装成功；开启悬浮窗成功；自检「无障碍已连接，读屏正常，读到 29 个节点」。
-            - 工作状态：通知栏「AI 正在工作：正在生成回复… · mock-agent · 已用 16 秒」；面板蓝环 +「● AI 正在工作 · 正在生成回复… / 模型 mock-agent · 第 1 步 · 已用 35 秒」；点「停止任务」→ 对话「已停止生成」，面板「■ 已停止 · 用时 28 秒 / 大肥鱼空闲中」，按钮置灰。
-            - `t16phone`：面板允许「打开应用 · 设置」→ 前台 `com.android.settings/.Settings`；面板自动弹出「点击屏幕 · 文字 [Wi-Fi]」→ 允许 → 前台 `Settings$WifiSettingsActivity`；读屏 7 个节点（On/ON 开关）；`phone_wait` 0.3 秒命中。
-            - 英文界面：通知栏「AI is working: Thinking… · mock-agent · Elapsed 3s」；面板「● AI is working · Generating reply… / Model mock-agent · Step 1 · Elapsed 28s」；停止后「■ Stopped · took 51s / Big Fat Fish is idle」。
-            - **如实说明**：真机厂商系统（HyperOS / ColorOS / HarmonyOS 等）未逐台验证；`t16badown`（无悬浮球时对话页批准自动切回目标 App）本轮未单独复跑；本地 GGUF 模型未用真实模型复测；全部测试由本地 mock 与测试 Key 驱动，未使用真实 API Key。
+            - 仿微信 `com.tencent.mm`（Canvas 绘制，无节点）：`phone_screen` 返回「可见节点 0 个」+ 完整诊断（主窗口 com.tencent.mm / FrameLayout / 子节点 3 / 区域 540×960 / 遍历 6 / 标记可见 4 / 带文字 0 / 可交互窗口 3；窗口明细 `#2 应用 com.tencent.mm layer=21035 root子=3 命中=0`）；探测后 `touchExplorationEnabled=false`、服务保持连接。
+            - 0 节点下悬浮面板批准 `phone_tap x=270 y=480` → `method=gesture`；仿微信画面由绿变蓝并显示「已收到点击 x=270 y=444」；第二次 `phone_screen` 仍带完整诊断。
+            - 设置回归 `t161normal`：读屏 40 节点 → 点击 Wi‑Fi（无障碍点击）→ `phone_wait` 0.1 秒命中 → 进入 `WifiSettingsActivity`，读到 18 节点；自检弹窗读到 26 节点。
+            - Android 7 调用 `phone_screenshot` 正确返回「当前系统 Android 7.0 不支持无障碍截屏（需 Android 11 及以上）」。
+            - 最终包 `adb install -r` Success，versionCode 23 / 1.16.1，启动无 FATAL，无障碍自动连接。
+            - **如实说明**：无 vivo V1986A 真机，无法确认临时触摸探索对 vivo/微信是否真的开放节点树；Android 12 真机截屏路径未在模拟器实跑；兼容读取/多窗口合并路径在仿微信空节点测试中没有文字节点可读；全部测试由本地 mock 与测试 Key 驱动，未使用真实 API Key。
 
-            - 本安装包由 GitHub Actions 从 v1.16.0 源码包自动构建并签名（与作者发布同一签名证书，可覆盖升级）；因 ZIP 时间戳不同，与本地构建 APK 的 SHA-256 可能不同，以实际下载文件为准。
-            - 完整源码包 `zhangshang-agent-v1.16.0-src.zip` 同时附在本 Release 下方。
-            - 下载页：https://aka.doubaocdn.com/s/DB6wUdaz6j · 备用 APK 直链：https://aka.doubaocdn.com/s/lzLvKH6kIJ · 源码直链：https://aka.doubaocdn.com/s/dmKgShJCdk · 使用说明：https://aka.doubaocdn.com/s/7OmxxP5TF5 · 测试报告：https://aka.doubaocdn.com/s/Nc2KdumuLa
+            - 本安装包由 GitHub Actions 从 v1.16.1 源码包自动构建并签名（与作者发布同一签名证书，可覆盖升级）；因 ZIP 时间戳不同，与本地构建 APK 的 SHA-256 可能不同，以实际下载文件为准。
+            - 完整源码包 `zhangshang-agent-v1.16.1-src.zip` 同时附在本 Release 下方。
+            - 下载页：https://aka.doubaocdn.com/s/BT75KBzVMp · 备用 APK 直链：https://aka.doubaocdn.com/s/wBj8DNS57e · 源码直链：https://aka.doubaocdn.com/s/Zq0A29mtnI · 使用说明：https://aka.doubaocdn.com/s/jegrTmByAv · 测试报告：https://aka.doubaocdn.com/s/S6fv4rYx5n
           files: |
-            zhangshang-agent-v1.16.0.apk
-            zhangshang-agent-v1.16.0-src.zip
+            zhangshang-agent-v1.16.1.apk
+            zhangshang-agent-v1.16.1-src.zip
           fail_on_unmatched_files: true
