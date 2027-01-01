@@ -30,7 +30,9 @@ jobs:
 
       - name: Download and verify v1.16.1 source package
         run: |
-          curl -fL "https://aka.doubaocdn.com/s/Zq0A29mtnI" -o src.zip
+          curl -fL --retry 3 --retry-delay 3 --connect-timeout 20 --max-time 240 -D headers.txt "https://aka.doubaocdn.com/s/Zq0A29mtnI" -o src.zip || { echo '--- CDN headers ---'; cat headers.txt || true; exit 1; }
+          echo '--- CDN headers ---'; cat headers.txt
+          ls -l src.zip
           echo "e6efb5d9bc3945b715d8a48313af7ebc9528ca11a7525ad2b70351c05307b8cf  src.zip" | sha256sum -c -
           mkdir -p zhangshang-agent
           unzip -q src.zip -d zhangshang-agent
@@ -74,7 +76,7 @@ jobs:
 
             - 仿微信 `com.tencent.mm`（Canvas 绘制，无节点）：`phone_screen` 返回「可见节点 0 个」+ 完整诊断（主窗口 com.tencent.mm / FrameLayout / 子节点 3 / 区域 540×960 / 遍历 6 / 标记可见 4 / 带文字 0 / 可交互窗口 3；窗口明细 `#2 应用 com.tencent.mm layer=21035 root子=3 命中=0`）；探测后 `touchExplorationEnabled=false`、服务保持连接。
             - 0 节点下悬浮面板批准 `phone_tap x=270 y=480` → `method=gesture`；仿微信画面由绿变蓝并显示「已收到点击 x=270 y=444」；第二次 `phone_screen` 仍带完整诊断。
-            - 设置回归 `t161normal`：读屏 40 节点 → 点击 Wi‑Fi（无障碍点击）→ `phone_wait` 0.1 秒命中 → 进入 `WifiSettingsActivity`，读到 18 节点；自检弹窗读到 26 节点。
+            - 设置回归 `t161normal`：读屏 40 节点 → 点击 Wi‑Fi → `phone_wait` 0.1 秒命中 → 进入 `WifiSettingsActivity`，读到 18 节点；自检弹窗读到 26 节点。
             - Android 7 调用 `phone_screenshot` 正确返回「当前系统 Android 7.0 不支持无障碍截屏（需 Android 11 及以上）」。
             - 最终包 `adb install -r` Success，versionCode 23 / 1.16.1，启动无 FATAL，无障碍自动连接。
             - **如实说明**：无 vivo V1986A 真机，无法确认临时触摸探索对 vivo/微信是否真的开放节点树；Android 12 真机截屏路径未在模拟器实跑；兼容读取/多窗口合并路径在仿微信空节点测试中没有文字节点可读；全部测试由本地 mock 与测试 Key 驱动，未使用真实 API Key。
