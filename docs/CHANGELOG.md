@@ -1,40 +1,62 @@
 # 更新日志
 
-## v1.13.1（2027-01-01）· 更新功能专项检测：修复官方 API 预设 8 个问题
+## v1.14.0（2027-01-01）· 真实手机操控：点击 · 长按 · 输入 · 滑动 · 多任务
 
-版本号 1.13.0 → 1.13.1（versionCode 18 → 19），同签名，可直接覆盖升级，数据保留。针对 v1.13.0 新增的官方 API 预设、思考参数、思考链回传、模型列表、键盘与本地化逐项复查；先在 v1.13.0 原版复现问题，再覆盖 v1.13.1 实测。**共定位并修复 8 个问题，另 1 项复核确认既有实现正确。**
+版本号 1.13.1 → 1.14.0（versionCode 19 → 20），同签名，可直接覆盖升级，数据保留。回应「加入它能点击东西，并且能实现真正的操控」：AI 不再只是聊天、看屏幕或假装点击，而是**经用户点「允许执行」后真实操作手机**，并在操作后读屏或等待验证。
 
-### 修复（高优先级：会直接报错或影响核心能力）
+### 新增工具
 
-1. **火山方舟始终思考模型 ID 写法不匹配**（`Agent.alwaysThinkingModel`）：官方实际 ID 是 `glm-5-4-261123`、`glm-5-3-flash-260828`（连字符），旧版按 `glm-5.3-flash` 点号判断且漏了 `glm-5-4`，选「关闭」仍发 `thinking.type=disabled`，官方会 400。现统一把 `.` / `_` 归一化为 `-`；方舟匹配 `glm-5-4`、`glm-5-3-flash`、`kimi-k3`、`kimi-k2-8`；Token Plan 匹配 `glm-5-4`、`glm-5-3`、`kimi-k3`、`kimi-k2-8`、`kimi-k2-7-code`、`minimax-m4`、`minimax-m3-1-flash`。v1.13.0 复现 `thinking=disabled`，v1.13.1 两模型均 `thinking=none`。
-2. **Token Plan 始终思考保护遗漏**：补上 `kimi-k2.8-preview`、`minimax-m3.1-flash`；`glm-5.4` / `glm-5.3` 系列按前缀匹配。实测 `minimax-m3.1-flash` 关闭、`kimi-k3.1-pro` 关闭、`glm-5.4` 开启请求均无 `thinking`。
-3. **思考链回传缺失**（`Agent.shouldReplayReasoning`）：Token Plan 的 Kimi 系列（含预设 `kimi-k3.1-pro`）补回 `reasoning_content`（`kimi-*`），GLM / MiniMax / DeepSeek 保持不回填；方舟补上 `glm-5-`、`kimi-`（含 `glm-5-2-260617`）；Kimi 官方接口补 K3 / K2.8 / K2.7 / K2.6 回填。实测 `KIMI_HISTORY_OK` / `GLM52_HISTORY_OK`。
-4. **Kimi K3 测试连接发错输出上限字段**（`Agent.testConnection`）：TokenHub / Kimi 官方接口要求 `max_completion_tokens`，旧版统一发 `max_tokens: 16`。现在仅 Token Plan / Kimi 官方接口的 Kimi K3 系列发 `max_completion_tokens: 16`，方舟与其他模型仍发 `max_tokens: 16`。正式包 `kimi-k3.1-pro` 测试连接成功，请求日志 `max_completion_tokens=16`、`max_tokens=None`、`thinking=False`。
+- `phone_screen`（只读）：当前应用、屏幕尺寸、最多 120 个节点；节点带 `[可点击][输入框][已勾选][已聚焦][已禁用][密码框][可长按]`、文字/描述/提示、中心坐标、边距与 `#编号`。
+- `phone_wait`（只读）：按 `seconds` 等待，或按 `text` / `app` + `timeout` 轮询等待文字出现 / App 到前台；超时返回普通提示。
+- `phone_open_app`：按应用名打开，等目标包到前台后返回 `foreground`。
+- `phone_tap`：按文字（NFKC + 去空格/连字符/破折号/下划线归一化）、`index` 或 `x+y` 点击；优先无障碍 `ACTION_CLICK`，不可点击时回退手势坐标；先在目标 App / 上次节点 / 其他无障碍窗口找目标。
+- `phone_long_press`：按 `index / text / x+y` 长按，`duration` 300–3000ms（默认 650ms）。
+- `phone_input`：`value` 为内容；默认已聚焦/首个输入框，可用 `index / hint` 定位；`append=true` 追加、`submit=true` 提交（Android 11+ 用 `ACTION_IME_ENTER`，旧系统明确提示）；`ACTION_SET_TEXT` 失败用剪贴板 `ACTION_PASTE` 兜底；拒绝密码框。
+- `phone_swipe`：支持 `direction` 上下左右（`times` 1–10）或 `x1/y1/x2/y2` 精确滑动 + `duration`（50–3000ms）。
+- `phone_recents` / `phone_notifications`：打开最近任务 / 拉下通知栏。
+- 新增内置 Skill「手机操控」（`sk_phone_control`），更新系统提示词与自动看视频 Skill。
 
-### 修复（中、低优先级）
+### 审批与恢复
 
-5. **方舟 `/models` 混入非对话模型**（`NetClient.collectModels`）：按 `domain`（ImageGeneration / VideoGeneration / 3DGeneration / Audio / Embedding）与 `output_modalities`（存在但不含 `text`）过滤；无元数据的 OpenAI 兼容旧接口不受影响。mock 返回 6 条只显示 4 个对话模型。
-6. **慢请求返回后串到新服务商**（`MainActivity.applyProvider` / `doFetchModels` / `doTestConnection`）：切换服务商时作废在途回调；回调校验请求序号 + 服务商 / Base URL / Key（测试连接再加模型）快照，不一致则丢弃并提示「配置已更改，已忽略上一次…」，按钮立即恢复。25 秒慢 Key 实测查询与测试连接均不串台、不卡按钮。
-7. **细节健壮性**：非法 `thinkingMode` 归一到 `auto`；TokenHub 识别补 `tokenhub-intl.tencentmaas.com` / `.cn` 备用域名；方舟控制台链接改为官方 `https://ark.volcengine.com/region:cn-beijing/apiKey`；`testConnection` 复制 `thinkingMode`。
-8. **复核通过（无改动）**：非流式 JSON 回退里的 `encrypted_content` 可保存并下一轮回传（`NONSTREAM_HISTORY_OK encrypted=yes reasoning=yes`）；`encrypted_content` 返回数组时被忽略、不崩溃（`BAD_ENC_IGNORED_OK`）。
+- 只有 `phone_status / phone_screen / phone_wait` 为只读无需批准；所有会改动屏幕或输入的操作先弹审批，对话页 / 小肥鱼悬浮面板 / 通知栏任一允许或拒绝均同步生效。
+- `prepareForAction()` + `maybeRestoreTargetScreen()`：若无悬浮球且审批卡在对话页，用户点允许后自动把上次读屏的 App 切回前台并刷新节点再执行，避免在聊天记录上误点。
+- 无障碍配置开启 `flagRetrieveInteractiveWindows`；`AgentAccessibilityService` 记录 `TYPE_WINDOW_STATE_CHANGED` 的包名到 `PhoneBridge.noteForeground`。
+
+### 修复
+
+1. **系统设置里点不到 `Wi-Fi`（高）**：系统文字是 `Wi‑Fi`（U+2011 非断行连字符），请求是 ASCII 连字符；新增 `normKey()` NFKC + 去空格/连字符/破折号/下划线后匹配。实测成功打开 Wi‑Fi 设置页。
+2. **无悬浮球时在对话页允许后仍点不到上方 App 的控件（高）**：审批后 App 回到前台，无障碍根节点变成聊天界面；现在恢复目标 App 到前台、刷新节点，并在目标 App / 上次节点 / 其他窗口查找，支持后台 `ACTION_CLICK`。最终包关闭悬浮球实测通过。
+3. **新审批卡被输入栏挡住，看不到「允许执行」（中）**：`scrollToBottom()` 增加 `OnGlobalLayoutListener` + 120ms 延迟补滚，等新卡片布局完成后再滚到底。最终包实测无需手动滚动即可看到完整卡片与允许按钮。
+4. **输入文字 / 追加 / 提交兼容性（中）**：`ACTION_SET_TEXT` + 剪贴板兜底、自动聚焦、输入框定位、密码框检查、`append` / `submit`。实测输入 `bluetooth` 再追加 ` x` 显示 `bluetooth x`。
+5. **新工具中英文与设置页说明缺失（低）**：`Lang.java` 新增 `长按屏幕 / 输入文字 / 最近任务 / 通知栏 / 等待屏幕响应 / 手机操控` 与两段说明翻译；设置页更新无障碍副标题并新增「真实操控」说明段。
 
 ### 验证
 
-- **Android 7.0（API 24）x86_64 模拟器，16 项记录**：v1.13.0 原版复现 `glm-5-4-261123` 关闭模式 `thinking=disabled` → v1.13.1 `thinking=none`；`glm-5-3-flash-260828` 关闭 `none`；`glm-5-2-260617` 历史回填 `GLM52_HISTORY_OK`；`kimi-k3.1-pro` 关闭 `none`、测试连接成功、`KIMI_HISTORY_OK`；`minimax-m3.1-flash` 关闭 `none`；`glm-5.4` 开启 `none`；方舟 `/models` 6 条过滤为 4 条；非流式回退与异常字段容错通过；25 秒慢 Key 查询 / 测试连接切换服务商竞态通过；English 预设 / 控制台链接 / 弹层文案正常；正式包版本 `1.13.1` / versionCode 19、签名证书 SHA-256 `262a70ee…60bbf` 与旧版一致、设置页 `v1.13.1 · 原生 Android`、`hy4` 冒烟 `THINK_OK|thinking=disabled`。
-- **如实说明**：官方接口实测使用本地 mock 与 `test-key-ok` / `test-key-slow`，未使用真实付费官方 Key；上述型号的始终思考 / 回填结论来自官方文档与代码核对，并在 mock 中验证 App 发出的字段；本轮聚焦 v1.13.0 更新路径，未完整重跑上一版 15 项旧回归（见 [v1.13.0 测试报告](https://aka.doubaocdn.com/s/SmrzVeH2ZN)）；模拟器沙箱代理导致内置浏览器访问任意外网 HTTPS 报 SSL 证书错误属环境原因。
+- Android 7.0（API 24）x86_64 模拟器 540×960，本地 mock `test/mock_llm_v1140.py 8768` 驱动 9 个场景全部通过：
+  - `t11tap` 文字 `Wi-Fi` 点击成功进入 `WifiSettingsActivity`；`t11index` 节点 #6 点击返回 `method:"accessibility"`；`t11coord` 坐标点击返回 `method:"gesture"` 并读屏确认。
+  - `t11input` 点搜索按钮 → 输入 `bluetooth` → 追加 ` x` → 输入框显示 `bluetooth x`（9→11 字符）。
+  - `t11long` 长按 `bluetooth` → `method:"accessibility"`，节点 3→14 个。
+  - `t11swipe` 上滑 + 坐标滑动 → Wi‑Fi 行 y 254→164，第二次后顶部为 Display，节点 15→31→33。
+  - `t11recents` 最近任务 ×2 → 回桌面 → 通知栏 → 读屏：全部 ok，读到 System UI 通知栏 66 个节点。
+  - `t11wait` 按秒 / 文字超时 / 打开设置 / 等前台 1.4 秒 / `phone_status`：通过，超时为普通提示。
+  - `t11bad` 点击不存在文字：明确 JSON 错误并提示先 `phone_screen`，无崩溃无误点。
+  - 无悬浮球路径：最终包 `t11tap` 在对话页点允许 → 自动切回 Settings → 真正打开 Wi‑Fi 设置页；审批卡自动滚到底。
+- 覆盖安装 v1.13.1 → v1.14.0 保留设置与聊天记录；versionCode 20 / versionName 1.14.0；签名证书 SHA-256 `262a70ee…60bbf` 与旧版一致。
+- 如实说明：操控只在 Android 7.0 API 24 x86_64 模拟器验证，未在真实品牌手机逐台测试；测试由 mock LLM 驱动，未使用真实 API Key；`submit` 在 Android 11+ 用 `ACTION_IME_ENTER`，旧系统返回明确提示；密码框 / 验证码输入被拒绝；长按菜单与厂商通知栏结构可能不同；旧版模型 / API / 文件 / 浏览器功能本轮未全部重跑。
 
 ### 包体
 
-- 安装包：`掌上Agent-v1.13.1.apk`，8,543,896 字节，SHA-256 `a620efa47fe0366fd4531d2471e443a9096234610bf576731a558a6756875359`，versionCode 19 / versionName 1.13.1。
-- 源码包：`掌上Agent-v1.13.1-源码.zip`，3,400,202 字节，SHA-256 `baa059bbc3e5a05d383b563dbe7da13b542e44bc071d7c1cf7f9c44173ab07a4`。
-- 下载页：https://aka.doubaocdn.com/s/VIBjJZvRW4 · APK 直链：https://aka.doubaocdn.com/s/3X3XOBWILH · 源码直链：https://aka.doubaocdn.com/s/XRVvuauH9X · 测试报告：https://aka.doubaocdn.com/s/svIwr0FqaA · 使用说明：https://aka.doubaocdn.com/s/Tb6lJ8mmDB
+- 安装包：`掌上Agent-v1.14.0.apk`，8,556,184 字节，SHA-256 `6756234a527668b97344fbbcd17125dcb3e6bc2049bf413736f52be0982d6a96`，versionCode 20 / versionName 1.14.0。
+- 源码包：`掌上Agent-v1.14.0-源码.zip`，3,421,853 字节，SHA-256 `aa1794fc704e619bcd6a49100ccab8af0bfc60ffe61466fdd91e3448b7402083`。
+- 下载页：https://aka.doubaocdn.com/s/WHKcUMSgKY · APK 直链：https://aka.doubaocdn.com/s/Dlg9Uoplhp · 源码直链：https://aka.doubaocdn.com/s/czO9mAUgvE · 测试报告：https://aka.doubaocdn.com/s/kwQA2fprxF · 使用说明：https://aka.doubaocdn.com/s/sUwneB1C7p
 
-## v1.13.0（2027-01-01）· 官方 API 预设：豆包 · 火山方舟 / 腾讯云 Token Plan（WorkBuddy 同源）
+## v1.13.1（2027-01-01）· 更新功能专项检测：修复官方 API 预设 8 个问题
 
-版本号 1.12.0 → 1.13.0（versionCode 17 → 18）。新增两个合规官方 API 预设（豆包 · 火山方舟 `https://ark.cn-beijing.volces.com/api/v3`；腾讯云 Token Plan `https://tokenhub.tencentmaas.com/plan/v3`），预设卡片标注「官方 API 接入（不是账号登录）」并提供官方控制台入口；实现 `thinking.type` 三档、始终思考模型保护、`encrypted_content` 流式 / 非流式捕获与持久化、`reasoning_content` 回传、`stream_options.include_usage`；修复模型弹层键盘残留、切服务商清空旧 Key、始终思考模型开启档误发 `thinking`、英文服务商名本地化。15 项实测通过，完整记录见 https://aka.doubaocdn.com/s/SmrzVeH2ZN 。
+- 方舟始终思考模型 ID 连字符归一化（`glm-5-4-261123`、`glm-5-3-flash-260828`）；Token Plan 补 `kimi-k2.8-preview`、`minimax-m3.1-flash` 保护；Token Plan Kimi / 方舟 GLM-5.2 与 Kimi 补 `reasoning_content` 回填；Kimi K3 测试连接改发 `max_completion_tokens`；方舟 `/models` 过滤生图 / 视频 / 3D / 音频 / 向量模型；查询模型 / 测试连接切换服务商作废在途回调；非法 `thinkingMode` 归一到 `auto`；TokenHub 备用域名与控制台链接修正。16 项实测通过，见 v1.13.1 测试报告 `https://aka.doubaocdn.com/s/svIwr0FqaA`。
 
 ## 更早版本（摘要）
 
+- **v1.13.0**：官方 API 预设——豆包 · 火山方舟 / 腾讯云 Token Plan（WorkBuddy 同源）；思考三档、`encrypted_content` 捕获与持久化、`reasoning_content` 回传、`stream_options.include_usage`；模型弹层键盘与 Key 清空修复。
 - **v1.12.0**：控制中心——8 层状态自检、完整 / 配置快照、20 份上限与恢复保护、5 个内置预设、自定义预设与规则、最近动作审计、中英完善。
 - **v1.11.2**：AI 请求允许全入口——小肥鱼悬浮面板审批卡、可操作通知、橙色「!」角标、自动弹出与同步清除。
 - **v1.11.1**：全量复查修复 12 组问题（`run_shell` stdin、空响应、删除模型、重名保存、下载竞态、弹层遮挡、Key 显示、切语言丢设置等）。
