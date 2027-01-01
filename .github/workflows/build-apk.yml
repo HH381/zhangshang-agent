@@ -28,14 +28,14 @@ jobs:
           yes | "$SDKM" --licenses > /dev/null || true
           "$SDKM" "platforms;android-34" "build-tools;34.0.0" > /dev/null
 
-      - name: Download and verify v1.13.1 source package
+      - name: Download and verify v1.14.0 source package
         run: |
-          curl -fL "https://aka.doubaocdn.com/s/XRVvuauH9X" -o src.zip
-          echo "baa059bbc3e5a05d383b563dbe7da13b542e44bc071d7c1cf7f9c44173ab07a4  src.zip" | sha256sum -c -
+          curl -fL "https://aka.doubaocdn.com/s/czO9mAUgvE" -o src.zip
+          echo "aa1794fc704e619bcd6a49100ccab8af0bfc60ffe61466fdd91e3448b7402083  src.zip" | sha256sum -c -
           mkdir -p zhangshang-agent
           unzip -q src.zip -d zhangshang-agent
           test -f zhangshang-agent/build.sh
-          mv src.zip zhangshang-agent-v1.13.1-src.zip
+          mv src.zip zhangshang-agent-v1.14.0-src.zip
 
       - name: Build APK
         run: |
@@ -43,44 +43,55 @@ jobs:
           sed -i 's|^export JAVA_HOME=.*|export JAVA_HOME="${JAVA_HOME:?}"|' build.sh
           sed -i 's|^SDK=.*|SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME}}"|' build.sh
           chmod +x build.sh
-          ./build.sh "$GITHUB_WORKSPACE/zhangshang-agent-v1.13.1.apk"
-          ls -l "$GITHUB_WORKSPACE/zhangshang-agent-v1.13.1.apk"
+          ./build.sh "$GITHUB_WORKSPACE/zhangshang-agent-v1.14.0.apk"
+          ls -l "$GITHUB_WORKSPACE/zhangshang-agent-v1.14.0.apk"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: zhangshang-agent-v1.13.1-apk
-          path: zhangshang-agent-v1.13.1.apk
+          name: zhangshang-agent-v1.14.0-apk
+          path: zhangshang-agent-v1.14.0.apk
           if-no-files-found: error
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.13.1
-          name: 掌上Agent v1.13.1 · 更新专项检测：官方 API 预设修复（8 个问题）
+          tag_name: v1.14.0
+          name: 掌上Agent v1.14.0 · 真实手机操控：点击 · 长按 · 输入 · 滑动 · 多任务
           body: |
-            ## 掌上Agent v1.13.1（Android）
+            ## 掌上Agent v1.14.0（Android）
 
-            v1.13.1 专门复查 v1.13.0 新增的官方 API 预设（豆包 · 火山方舟 / 腾讯云 Token Plan · WorkBuddy 同源），先用 v1.13.0 原版复现问题，再覆盖 v1.13.1 实测；**共定位并修复 8 个问题，另 1 项复核确认既有实现正确**。
+            v1.14.0 回应「加入它能点击东西，并且能实现真正的操控」：AI 不再只是聊天、看屏幕或假装点击，而是**经你点「允许执行」后真正点击控件、长按、输入文字、滑动列表、打开应用、切换最近任务、拉下通知栏**，并在操作后读屏或等待验证。
 
-            - **下载即装**：下载下方 `zhangshang-agent-v1.13.1.apk`，Android 7.0+ 直接安装
-            - 版本 `1.13.1`（versionCode 19）· 包名 `com.zhangshang.agent` · arm64-v8a / x86_64 · 与 v1.0–v1.13.0 同签名，可覆盖升级、数据保留
-            - **高优先级修复**：
-              1. 火山方舟始终思考模型 ID 实际为连字符写法（`glm-5-4-261123`、`glm-5-3-flash-260828`），旧版选「关闭」仍发 `thinking.type=disabled` 会 400；现统一归一化 `.` / `_` → `-` 并在三档都跳过 `thinking`。
-              2. 腾讯云 Token Plan 补齐 `kimi-k2.8-preview`、`minimax-m3.1-flash` 始终思考保护；`kimi-k3.1-pro` 关闭模式不再发送 `thinking`。
-              3. Token Plan 的 Kimi 系列（含预设 `kimi-k3.1-pro`）补回 `reasoning_content`；方舟补上 `glm-5-2-260617` 与 Kimi 的 `reasoning_content` 回填；GLM / MiniMax / DeepSeek 按官方要求不回填。
-              4. Kimi K3 测试连接改发 `max_completion_tokens`（仅 Token Plan / Kimi 官方接口；方舟仍用 `max_tokens`）。
-            - **中优先级修复**：
-              5. 方舟 `/models` 自动过滤生图 / 视频 / 3D / 音频 / 向量模型（mock 返回 6 条只显示 4 个对话模型），无元数据的旧接口不受影响。
-              6. 查询模型 / 测试连接在切换服务商或修改 Base URL / Key 后作废在途回调，不再把旧列表弹层或旧「连接成功」串到新服务商；并用 25 秒慢请求实测通过。
-            - **低优先级细节**：非法 `thinkingMode` 归一到 `auto`；TokenHub 识别补 `.com/.cn` 与 `intl` 备用域名；方舟控制台链接修正为 `…/apiKey`；测试连接补复制 `thinkingMode`。
-            - **复核通过**：网关忽略 `stream:true` 返回 JSON 时 `encrypted_content` 仍能保存并下一轮回传（`NONSTREAM_HISTORY_OK`）；`encrypted_content` 非字符串时被忽略且不崩溃（`BAD_ENC_IGNORED_OK`）。
-            - **实测**（Android 7.0 API 24 x86_64 模拟器，16 项记录，详见测试报告）：旧版 `glm-5-4-261123` 复现 `thinking=disabled` → v1.13.1 为 `thinking=none`；`glm-5-3-flash-260828` 关闭 → `none`；`glm-5-2-260617` → `GLM52_HISTORY_OK`；`kimi-k3.1-pro` → `KIMI_HISTORY_OK`、关闭 `none`、测试连接成功且发 `max_completion_tokens=16`；`minimax-m3.1-flash` 关闭 → `none`；`glm-5.4` 开启 → `none`；方舟 6 条过滤为 4 条；查询 / 测试连接慢请求切换服务商不串台、Key 清空、按钮不卡；English 预设与弹层正常；正式包冒烟与设置页 `v1.13.1 · 原生 Android` 正常。
-            - **如实说明**：官方接口实测使用本地 mock 与 `test-key-ok` / `test-key-slow`，未使用真实付费官方 Key；`glm-5-4-261123`、`glm-5-3-flash-260828`、`glm-5-2-260617`、`kimi-k2.8-preview`、`minimax-m3.1-flash` 的始终思考 / 回填结论来自官方文档与代码核对，并在 mock 中验证 App 实际发出的字段；本轮聚焦 v1.13.0 更新路径，未完整重跑上一版 15 项旧回归；模拟器沙箱代理导致内置浏览器访问任意外网 HTTPS 报 SSL 证书错误属环境原因。
-            - 本安装包由 GitHub Actions 从 v1.13.1 源码包自动构建并签名（与作者发布同一签名证书，可覆盖升级）；因 ZIP 时间戳不同，与本地构建 APK 的 SHA-256 可能不同，以实际下载文件为准。
-            - 完整源码包 `zhangshang-agent-v1.13.1-src.zip` 同时附在本 Release 下方
-            - 下载页：https://aka.doubaocdn.com/s/VIBjJZvRW4 · 备用 APK 直链：https://aka.doubaocdn.com/s/3X3XOBWILH · 源码直链：https://aka.doubaocdn.com/s/XRVvuauH9X · 使用说明：https://aka.doubaocdn.com/s/Tb6lJ8mmDB · 测试报告：https://aka.doubaocdn.com/s/svIwr0FqaA
+            - **下载即装**：下载下方 `zhangshang-agent-v1.14.0.apk`，Android 7.0+ 直接安装
+            - 版本 `1.14.0`（versionCode 20）· 包名 `com.zhangshang.agent` · arm64-v8a / x86_64 · 与 v1.0–v1.13.1 同签名，可覆盖升级、数据保留
+            - **新增工具**：
+              1. `phone_screen` / `phone_wait`（只读）：读屏（120 节点、可点击 / 输入框 / 密码框等标记与坐标）+ 按秒 / 文字 / App 等待。
+              2. `phone_tap`：按文字（忽略大小写 / 空格 / 连字符 / 破折号 / 全半角）、节点 `index` 或 `x+y` 真正点击；无障碍点击优先，回退手势坐标。
+              3. `phone_long_press`：长按 300–3000ms；`phone_input`：`value` 真正输入文字，`append` 追加、`submit` 提交（Android 11+），自动拒绝密码框。
+              4. `phone_swipe`：方向或精确坐标 + `duration` + `times` 1–10；`phone_open_app` / `phone_back` / `phone_home` / `phone_recents` / `phone_notifications`。
+              5. 只读操作不打扰；所有改动类动作先弹审批（对话页 / 小肥鱼悬浮面板 / 通知栏）。没有悬浮球时，允许后自动切回刚才读屏的 App 再执行。
+              6. 新增内置 Skill「手机操控」，更新系统提示词与自动看视频 Skill。
+            - **修复**：
+              1. 系统 `Wi‑Fi`（U+2011 非断行连字符）点不到 → NFKC + 去空格 / 连字符 / 破折号归一化。
+              2. 无悬浮球时允许后误在聊天记录上操作 → 恢复目标 App 到前台并刷新节点，支持其他无障碍窗口与后台 `ACTION_CLICK`。
+              3. 新审批卡被输入栏挡住，看不到「允许执行」→ 监听全局布局并补滚到底。
+              4. 输入文字兜底（`ACTION_SET_TEXT` + 剪贴板 `ACTION_PASTE`）、自动聚焦、密码框检查。
+              5. 补新工具中英文文案与设置页「真实操控」说明。
+            - **实测**（Android 7.0 API 24 x86_64 模拟器 540×960，本地 mock `mock_llm_v1140.py`，9 个场景全通过）：
+              - `t11tap` 文字 `Wi-Fi` 点击成功进入 `WifiSettingsActivity`；`t11index` 节点 #6 返回 `method:"accessibility"`；`t11coord` 坐标点击返回 `method:"gesture"` 并读屏确认。
+              - `t11input` 点搜索按钮 → 输入 `bluetooth` → 追加 ` x`：输入框显示 `bluetooth x`（9→11 字符）。
+              - `t11long` 长按 `bluetooth` → `method:"accessibility"`，节点 3→14 个。
+              - `t11swipe` 上滑 + 坐标滑动 → Wi‑Fi 行 y 254→164，第二次后顶部 Display，节点 15→31→33。
+              - `t11recents` 最近任务 ×2 → 回桌面 → 通知栏 → 读屏：全部 ok，读到 System UI 通知栏 66 个节点。
+              - `t11wait` 按秒 / 文字超时 / 打开设置 / 等前台 1.4 秒 / `phone_status`：通过，超时为普通提示。
+              - `t11bad` 点击不存在文字：明确 JSON 错误并提示先 `phone_screen`，无崩溃无误点。
+              - 最终包关闭悬浮球复测 `t11tap`：在对话页点允许 → 自动切回 Settings → 真正打开 Wi‑Fi 设置页；审批卡自动滚到底。
+            - **如实说明**：操控只在 Android 7.0（API 24）x86_64 模拟器验证，未在真实品牌手机逐台测试；测试由本地 mock LLM 驱动、未使用真实 API Key；`submit` 在 Android 7–10 返回明确提示；密码框 / 验证码输入被拒绝；长按菜单与厂商通知栏结构可能不同；旧版模型 / API / 文件 / 浏览器功能本轮未全部重跑。
+            - 本安装包由 GitHub Actions 从 v1.14.0 源码包自动构建并签名（与作者发布同一签名证书，可覆盖升级）；因 ZIP 时间戳不同，与本地构建 APK 的 SHA-256 可能不同，以实际下载文件为准。
+            - 完整源码包 `zhangshang-agent-v1.14.0-src.zip` 同时附在本 Release 下方
+            - 下载页：https://aka.doubaocdn.com/s/WHKcUMSgKY · 备用 APK 直链：https://aka.doubaocdn.com/s/Dlg9Uoplhp · 源码直链：https://aka.doubaocdn.com/s/czO9mAUgvE · 使用说明：https://aka.doubaocdn.com/s/sUwneB1C7p · 测试报告：https://aka.doubaocdn.com/s/kwQA2fprxF
           files: |
-            zhangshang-agent-v1.13.1.apk
-            zhangshang-agent-v1.13.1-src.zip
+            zhangshang-agent-v1.14.0.apk
+            zhangshang-agent-v1.14.0-src.zip
           fail_on_unmatched_files: true
