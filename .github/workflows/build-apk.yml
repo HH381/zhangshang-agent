@@ -34,8 +34,12 @@ jobs:
           echo '--- CDN headers ---'; cat headers.txt
           ls -l src.zip
           echo "f69d0fa545ba9c7c718242643c561ba5ecd1311d0d83f435956133764afaf1a1  src.zip" | sha256sum -c -
-          mkdir -p zhangshang-agent
-          unzip -q src.zip -d zhangshang-agent
+          rm -rf unpack zhangshang-agent
+          mkdir -p unpack
+          unzip -q src.zip -d unpack
+          BUILD_SH=$(find unpack -maxdepth 3 -name build.sh | head -n 1)
+          test -n "$BUILD_SH"
+          mv "$(dirname "$BUILD_SH")" zhangshang-agent
           test -f zhangshang-agent/build.sh
           mv src.zip zhangshang-agent-v1.18.1-src.zip
 
