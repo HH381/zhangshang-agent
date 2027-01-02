@@ -20,45 +20,51 @@ jobs:
           SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           yes | "$SDKM" --licenses > /dev/null || true
           "$SDKM" "platforms;android-34" "build-tools;34.0.0" > /dev/null
-      - name: Download and verify v1.22.0 source
+      - name: Download and verify v1.23.0 source
         run: |
-          curl -fL --retry 3 --retry-delay 3 --connect-timeout 20 --max-time 240 "https://aka.doubaocdn.com/s/PF4q28gwvV" -o src.zip
-          echo "5766571791e8bb0b5f1720f17e79cdf144faca008e58a39c7a253c3859c8f184  src.zip" | sha256sum -c -
+          curl -fL --retry 3 --retry-delay 3 --connect-timeout 20 --max-time 240 "https://aka.doubaocdn.com/s/LyhKVRKgyg" -o src.zip
+          echo "fb331ee35ddbaad4c5beaad6e5c4971fc04f531549c927d525c633d305567e3a  src.zip" | sha256sum -c -
           rm -rf unpack zhangshang-agent && mkdir -p unpack
           unzip -q src.zip -d unpack
           BUILD_SH=$(find unpack -maxdepth 3 -name build.sh | head -n 1)
           test -n "$BUILD_SH"
           mv "$(dirname "$BUILD_SH")" zhangshang-agent
           test -f zhangshang-agent/assets/fish/idle.webp
+          test -f zhangshang-agent/assets/sounds/click-duck.wav
           test -f zhangshang-agent/java/com/zhangshang/agent/FishSprites.java
-          mv src.zip zhangshang-agent-v1.22.0-src.zip
+          test -f zhangshang-agent/java/com/zhangshang/agent/FishSound.java
+          mv src.zip zhangshang-agent-v1.23.0-src.zip
       - name: Build APK
         run: |
           cd zhangshang-agent
           sed -i 's|^export JAVA_HOME=.*|export JAVA_HOME="${JAVA_HOME:?}"|' build.sh
           sed -i 's|^SDK=.*|SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME}}"|' build.sh
           chmod +x build.sh
-          ./build.sh "$GITHUB_WORKSPACE/zhangshang-agent-v1.22.0.apk"
-          unzip -l "$GITHUB_WORKSPACE/zhangshang-agent-v1.22.0.apk" | grep -E 'assets/fish/idle\.webp|ic_fish_stat'
+          ./build.sh "$GITHUB_WORKSPACE/zhangshang-agent-v1.23.0.apk"
+          unzip -l "$GITHUB_WORKSPACE/zhangshang-agent-v1.23.0.apk" | grep -E 'assets/fish/idle\.webp|assets/sounds/click-duck\.wav|ic_fish_stat'
       - uses: actions/upload-artifact@v4
         with:
-          name: zhangshang-agent-v1.22.0-apk
-          path: zhangshang-agent-v1.22.0.apk
+          name: zhangshang-agent-v1.23.0-apk
+          path: zhangshang-agent-v1.23.0.apk
           if-no-files-found: error
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.22.0
-          name: 掌上Agent v1.22.0 · 开源大肥鱼桌宠
+          tag_name: v1.23.0
+          name: 掌上Agent v1.23.0 · 大肥鱼点击会叫（开源 click-duck.wav）
           body: |
-            ## 掌上Agent v1.22.0（Android）
+            ## 掌上Agent v1.23.0（Android）
 
-            首页 / 设置预览 / 悬浮球 / 面板头像 / 通知栏全面换用 MIT 开源「大肥鱼」帧动画（QCYTSN/dsh-dafeiyu → PC2005-cloud/dsh-pet，9 套动作 761 帧，两份 MIT 许可与 NOTICE 随包附带）；透明悬浮无白底，保留看视频绿环 / 工作蓝环 / 待审批橙色 !；修复 6 个问题；Android 7.0 x86_64 模拟器 + 本地 mock 实测通过。
+            给开源大肥鱼加上点击叫声：采用同源开源桌宠 PC2005-cloud/dsh-pet（commit 5cf037ae…）的默认点击音效 `click-duck.wav`（PCM 16-bit mono 44.1 kHz，0.3455 秒，30,514 字节，SHA-256 `f1dafe05dfaa696b190e127800c48513e192d3efb521c246d1eaf86a4589b617`）；点悬浮大肥鱼、面板 40dp 头像、首页 64dp 吉祥物、设置页预览鱼都会摸头 + 叫一声。
 
-            versionCode 31 / versionName 1.22.0，同签名可覆盖升级。本地 APK SHA-256 `98af35940bb4ec822e8b5d20d0e4863e33d0b713a723e21060dccbd92eb04d8c`（Actions 云端构建因 ZIP 时间戳不同，SHA-256 可能不同）。
+            新增 `FishSound.java`（SoundPool 预加载、跟随系统媒体音量 / 静音、0.5 相对音量、100ms 连点节流、重播先停上一 stream、加载中点击排队补播、异常静默只记日志）；设置页「手机控制」新增「点击音效（大肥鱼会叫）」开关（默认开启，英文 `Tap sound (Big Fat Fish squeaks)` / `Sound off / Sound on`），保存为 `fish_click_sound` 并纳入控制中心快照备份 / 恢复。修复 6 个实现缺陷 + 1 个打包问题；Android 7.0 x86_64 模拟器 + 本地 mock 完成 16 项实测通过（模拟器 `-no-audio`，实际听感与 100ms 节流分支限制已在报告如实说明）。
+
+            versionCode 32 / versionName 1.23.0，同签名可覆盖升级。本地 APK SHA-256 `39da29938b70c1e35d1d977053f3eb4a180d34d03be815591ffa6ffd438828fc`（Actions 云端构建因 ZIP 时间戳不同，SHA-256 可能不同）。
+
+            音效许可如实说明：上游代码 MIT，随包附 LICENSE 与 NOTICE；上游 README 另注明角色素材 CC BY-NC-SA 4.0（非商业 · 署名 · 相同方式共享）并要求署名 https://github.com/PC2005-cloud/dsh-pet ，音效未单列许可。本项目为免费非商业开源使用；商业分发请先取得权利人许可或替换 `assets/sounds/click-duck.wav`。
 
             详细说明与如实限制见下载页：https://4kd36qa6nxf5f.doubao.link/app/app_17n0h14cnav
-            APK 直链：https://aka.doubaocdn.com/s/no1pNUDj51 · 源码：https://aka.doubaocdn.com/s/PF4q28gwvV · 测试报告：https://aka.doubaocdn.com/s/eRH4abjdzH · 使用说明：https://aka.doubaocdn.com/s/JRyQQ1G5oZ · 二维码：https://aka.doubaocdn.com/s/gEPo6gqC50
+            APK 直链：https://aka.doubaocdn.com/s/VsAawOs9rT · 源码：https://aka.doubaocdn.com/s/LyhKVRKgyg · 测试报告：https://aka.doubaocdn.com/s/U7IBs1cXvI · 使用说明：https://aka.doubaocdn.com/s/M8BuoIkIEv · 二维码：https://aka.doubaocdn.com/s/MCbKbcUuMoWxB2xWu6AceosenH6 · 证据拼图：https://aka.doubaocdn.com/s/MttXsc7t9O
           files: |
-            zhangshang-agent-v1.22.0.apk
-            zhangshang-agent-v1.22.0-src.zip
+            zhangshang-agent-v1.23.0.apk
+            zhangshang-agent-v1.23.0-src.zip
           fail_on_unmatched_files: true
