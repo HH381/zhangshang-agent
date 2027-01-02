@@ -28,12 +28,12 @@ jobs:
           yes | "$SDKM" --licenses > /dev/null || true
           "$SDKM" "platforms;android-34" "build-tools;34.0.0" > /dev/null
 
-      - name: Download and verify v1.19.0 source package
+      - name: Download and verify v1.20.0 source package
         run: |
-          curl -fL --retry 3 --retry-delay 3 --connect-timeout 20 --max-time 240 -D headers.txt "https://aka.doubaocdn.com/s/PULscMkCTs" -o src.zip || { echo '--- CDN headers ---'; cat headers.txt || true; exit 1; }
+          curl -fL --retry 3 --retry-delay 3 --connect-timeout 20 --max-time 240 -D headers.txt "https://aka.doubaocdn.com/s/3kRoP1yTy6" -o src.zip || { echo '--- CDN headers ---'; cat headers.txt || true; exit 1; }
           echo '--- CDN headers ---'; cat headers.txt
           ls -l src.zip
-          echo "a9822baf4484f884a9c72a4f88a0a8d94e9498cdfe150eecb7c165a07dd143b1  src.zip" | sha256sum -c -
+          echo "30faf3257edf65e179a286092689c27bbc5c54ea89d7afd28d66e3b5e6c4d98d  src.zip" | sha256sum -c -
           rm -rf unpack zhangshang-agent
           mkdir -p unpack
           unzip -q src.zip -d unpack
@@ -41,7 +41,8 @@ jobs:
           test -n "$BUILD_SH"
           mv "$(dirname "$BUILD_SH")" zhangshang-agent
           test -f zhangshang-agent/build.sh
-          mv src.zip zhangshang-agent-v1.19.0-src.zip
+          test -f zhangshang-agent/java/com/zhangshang/agent/VisionClient.java
+          mv src.zip zhangshang-agent-v1.20.0-src.zip
 
       - name: Build APK
         run: |
@@ -49,42 +50,41 @@ jobs:
           sed -i 's|^export JAVA_HOME=.*|export JAVA_HOME="${JAVA_HOME:?}"|' build.sh
           sed -i 's|^SDK=.*|SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME}}"|' build.sh
           chmod +x build.sh
-          ./build.sh "$GITHUB_WORKSPACE/zhangshang-agent-v1.19.0.apk"
-          ls -l "$GITHUB_WORKSPACE/zhangshang-agent-v1.19.0.apk"
+          ./build.sh "$GITHUB_WORKSPACE/zhangshang-agent-v1.20.0.apk"
+          ls -l "$GITHUB_WORKSPACE/zhangshang-agent-v1.20.0.apk"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: zhangshang-agent-v1.19.0-apk
-          path: zhangshang-agent-v1.19.0.apk
+          name: zhangshang-agent-v1.20.0-apk
+          path: zhangshang-agent-v1.20.0.apk
           if-no-files-found: error
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.19.0
-          name: 掌上Agent v1.19.0 · 修复测试反馈 P0/P1/P2 · 清理缓存/误切回/节点与输入修复
+          tag_name: v1.20.0
+          name: 掌上Agent v1.20.0 · 微信视觉闭环（截图 → 视觉定位 → 点击 → 再截图复核）
           body: |
-            ## 掌上Agent v1.19.0（Android）
+            ## 掌上Agent v1.20.0（Android）
 
-            v1.19.0 针对《掌上Agent测试反馈报告》逐项修复 P0 / P1 / P2 问题，保留 v1.18.x 的对话长期记忆、Skill / 专家、小肥鱼悬浮面板、内置浏览器 / 服务器、本地模型等全部功能。
+            v1.20.0 为微信等无障碍读屏返回 0 节点的界面新增**截图视觉闭环**，保留 v1.19.0 的清理缓存审计、长期记忆、专家 / Skill、小肥鱼悬浮面板、内置浏览器 / 服务器、本地 GGUF 模型、在线思考过程等全部功能。
 
-            - **P0 清理缓存不再误删工作区**：缓存清理带 canonical 路径白名单，与工作区重叠/目录外/符号链接逃逸直接跳过；清理前后统计工作区文件数并写 `workspaceUnchanged`、`deletedCachePaths`、`auditLog`，追加 `cleanup_audit.log` 审计日志。实测删除 11 B 缓存后工作区 3→3 完全保留。
-            - **P0 不再隐式切回旧 App**：仅对话页对 index/text 节点操作批准后允许切回目标 App；坐标点击/长按/自定义滑动绝不自动切回，对话页直接拒绝；`phone_home` 清空自动切回记录；切回时结果写明 `switched / switched_from / switched_to`。
-            - **P1 打开应用稳定性**：`phone_open_app` 首次等待 9 秒，own/home/空 重拉，0.5–2 秒防回弹复查并返回 `stable:true`。
-            - **P1 后台 `app_control(open_page/open_url)` 带回前台**：`AppTask.moveToFront()` + 后台线程轮询确认 `brought_to_front / foreground_now`，新增 `REORDER_TASKS` 权限；实测后台切文件页后成功回到前台。
-            - **P1 前台判定统一**：`phone_home / phone_wait / phone_screen` 统一活动窗口包名判定并过滤输入法包，带 `checkedAt` 与查询时间。
-            - **P2 节点能力**：上限 300、同 bounds 去重压缩、稳定 `node_id`、`phone_screen` 支持 `max_nodes / offset / clickable_only / filter`；修复预览阶段不识别 `node_id` 的问题。
-            - **P2 最大步数**：默认 60，支持 1–300 与 0=不限，旧配置 `maxSteps≤20` 迁移为 60；剩余 ≤3 步追加【步数预警】；设置页新增 30/60/120/不限 预设。
-            - **P2 其他**：`server_start/stop` 返回 `listening / host / port / url / lanMode / lanUrl`；<200 MB 低空间提醒；`run_shell` 缺 curl/wget/zip 等返回 hint；`clean_storage(artifacts)` 的 `workspaceUnchanged` 语义修正。
-            - **输入修复**：修复 Android 7 标准输入框被误走剪贴板探测的问题，实测输入 `abc` 返回 `verified:true / readback:abc`，追加 `def` 读回 `abcdef`；保留 `UnreadableEdit` 只写一份文字的修复。
-            - **升级信息**：versionCode 28 / versionName 1.19.0，与 v1.0–v1.18.1 同签名（证书 SHA-256 `262a70eeb2b650bd6a4b167dc59615aff8d0cd902a0a81ded6293ad7e9760bbf`），可直接覆盖升级并保留数据。
-            - **本地构建校验**：APK 8,634,008 字节，SHA-256 `f7b649b56255c562342dc31598f6d07fe234098223b022c7457bf408d1232255`；源码包 3,548,295 字节，SHA-256 `a9822baf4484f884a9c72a4f88a0a8d94e9498cdfe150eecb7c165a07dd143b1`。
-            - **如实说明**：P0/P1 与节点/服务器/shell/标准输入读回/追加/文字点击已在 Android 7.0 模拟器实测；`phone_input` 清空与 `submit=true`、FLAG_SECURE 截屏提示、顺序撤销、低空间 UI、设置页步数预设交互、记忆 chip 刷新在最终构建上尚未实机复测，已代码实现并走查，详见测试报告第四节。
-            - 本安装包由 GitHub Actions 从 v1.19.0 源码包自动构建并签名（与作者发布同签名证书，可覆盖升级）；因 ZIP 时间戳不同，与本页给出的本地构建 SHA-256 可能不同。
-            - 完整源码包 `zhangshang-agent-v1.19.0-src.zip` 同时附在本 Release 下方。
-            - 下载页：https://4kd36qa6nxf5f.doubao.link/app/app_17n0h14cnav · 备用 APK 直链：https://aka.doubaocdn.com/s/gjIPYVFWVa · 源码直链：https://aka.doubaocdn.com/s/PULscMkCTs
+            - **只读看屏 `phone_vision_screen`**：截屏 → 独立视觉模型描述当前界面并列出最多 40 个可见元素及屏幕像素坐标，文本结果返回主模型；不需要审批。`phone_screen` 返回 0 节点时改为先用它看屏，不再反复重试。
+            - **视觉点击 `phone_vision_tap`（需你批准）**：参数 `target` 必填、`wait_ms` 默认 1100（范围 300–5000）。批准后：必要时切回最近目标 App → 截屏 → 视觉模型定位真实坐标 → 校验敏感页 / 置信度（<0.25 中止）/ 坐标越界 → 真实模拟点击 → 等待 → 再截屏 → 视觉模型复核界面变化。返回 JSON 含 `ok / clicked / found / x / y / label / confidence / beforeScreenshot / afterScreenshot / beforeDescription / afterDescription / changed / verified / evidence / captures / summary`，支持主模型循环多步操作。
+            - **独立截图视觉模型**：设置 → 模型服务新增「截图视觉模型（可选 · 用于微信等读屏为空的界面）」（模型名称 / API 地址 / API Key，任一留空回退主模型）。主模型是纯文本模型时，填写支持 `image_url` 图片输入的视觉模型即可（如 `qwen-vl-max`、`glm-4v-plus`、`gpt-4o` 等，以服务商实际接口为准）。主模型对话不塞图片，由 `VisionClient` 单独请求视觉模型；截图最长边 ≤1440、JPEG 质量 82、超时 65 秒；纯黑 / 空白截图报错；视觉模型不支持图片（400/404/415/422 或 image/vision/unsupported 等）给出配置引导；不记录 Key 与图片内容。
+            - **截图保存与产物归属**：看屏截图与每次视觉点击的点击前 / 后截图同时保存到工作区 `/工作区/屏幕截图/` 与系统相册 `Pictures/掌上Agent/`，并登记为当前对话产物；删除对话时级联清理该对话的全部截图，不影响其他对话。
+            - **修复旧系统截屏截到对话页**：`ScreenCaptureActivity` 增加独立 `android:taskAffinity="com.zhangshang.agent.capture"`，`ScreenshotManager.captureWithMediaProjection` 的 Intent 增加 `FLAG_ACTIVITY_MULTIPLE_TASK`；修复 Android 7–10 MediaProjection 授权页把对话任务带到前台导致抓到掌上Agent 对话页的问题。
+            - **修复坐标换算偏移**：`PhoneBridge.screenSize` 改用 `WindowManager.getDefaultDisplay().getRealMetrics` 获取真实物理像素，与整屏截图 1:1 对应；修复扣除导航栏高度导致点击落点偏上的问题。
+            - **系统提示词与 Skill**：0 节点界面改为「`phone_open_app` → `phone_vision_screen` → `phone_vision_tap(target=截图中真实可见文字/图标)` → 根据 `summary / beforeDescription / afterDescription / changed / evidence` 判断下一步」；说明每次点击需批准、敏感操作会拒绝、不得编造成功。审批卡标题为「视觉定位点击「target…」」。
+            - **实测（Android 7.0 API 24 x86_64 模拟器，自建无节点「仿微信」测试 App + 本地 mock 视觉服务）**：正常闭环两次点击均 `clicked=true, changed=true, verified=true`（搜索 (540,600) 命中，返回 (200,561) 命中，5 张截图已逐像素核对）；错误路径（视觉模型返回 400 不支持图片）提示明确且未点击、失败截图仍保存并登记；删除一个 10 产物会话时 10 个文件全部清理，其他会话保留。测试用 mock 与仿微信测试 App 不随包发布。
+            - **如实说明**：本环境无真机，未在 vivo V1986A 与真实微信上复测；实测视觉模型为 mock（按测试图分类返回坐标），真实使用需配置支持图片输入的真实视觉模型，识别质量取决于该模型。Android 11+ 的 `AccessibilityService.takeScreenshot()` 路径未在本地 Android 11+ 镜像实测（本机只有 API 24/26/28 镜像），沿用 v1.17.0 实现并已配置 `canTakeScreenshot="true"`。敏感页拒绝、FLAG_SECURE 纯黑截图检测、置信度 <0.25 中止、坐标越界拒绝均已实现并有明确文案，未单独构造场景触发实测。
+            - **升级信息**：versionCode 29 / versionName 1.20.0，与 v1.0–v1.19.0 同签名（证书 SHA-256 `262a70eeb2b650bd6a4b167dc59615aff8d0cd902a0a81ded6293ad7e9760bbf`），可直接覆盖升级并保留数据。
+            - **本地构建校验**：APK 8,646,296 字节，SHA-256 `dc02e6d4144a6116f14e07291a2072366f5c0d667fd076b943a62d6f88609060`；源码包 3,563,869 字节，SHA-256 `30faf3257edf65e179a286092689c27bbc5c54ea89d7afd28d66e3b5e6c4d98d`（含 `VisionClient.java`、keystore 与 `build.sh`）。
+            - 本安装包由 GitHub Actions 从 v1.20.0 源码包自动构建并签名（与作者发布同签名证书，可覆盖升级）；因 ZIP 时间戳不同，与本页给出的本地构建 SHA-256 可能不同。
+            - 完整源码包 `zhangshang-agent-v1.20.0-src.zip` 同时附在本 Release 下方。
+            - 下载页：https://4kd36qa6nxf5f.doubao.link/app/app_17n0h14cnav · 备用 APK 直链：https://aka.doubaocdn.com/s/CWKlzMGwVD · 源码直链：https://aka.doubaocdn.com/s/3kRoP1yTy6 · 测试报告：https://aka.doubaocdn.com/s/mY37cpD6CJ · 使用说明：https://aka.doubaocdn.com/s/WnjfyacpsF · 下载页二维码：https://aka.doubaocdn.com/s/MQwumtqSYg
           files: |
-            zhangshang-agent-v1.19.0.apk
-            zhangshang-agent-v1.19.0-src.zip
+            zhangshang-agent-v1.20.0.apk
+            zhangshang-agent-v1.20.0-src.zip
           fail_on_unmatched_files: true
